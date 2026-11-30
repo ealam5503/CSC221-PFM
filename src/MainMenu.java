@@ -485,6 +485,7 @@ public class MainMenu {
      * and the formatted report supplied by the Data Audit module.
      *
      * @throws IllegalStateException if year selection cannot be completed
+     * @author Emmay Alam
      * @author Sam Strugger
      * @author Asher Malik
      * @bug #36 Category presented in "Exclude category" sub menu are off by one character space starting at option 10
