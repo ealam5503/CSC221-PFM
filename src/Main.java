@@ -20,7 +20,7 @@ public class Main {
 
     /**
      * Preset secret questions offered during account creation.
-     * Entries must not contain commas or double quotes, since they are saved to a CSV file.
+     * Entries must not contain commas or double quotes, matching the rules for custom questions.
      */
     private static final String[] SECRET_QUESTIONS = {
         "What was the name of your first pet?",
