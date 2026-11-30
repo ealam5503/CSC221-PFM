@@ -111,7 +111,7 @@ public class MainMenu {
      * Prompts the user to select one of their stored budget years.
      * The calling action must first check that stored years are available.
      *
-     * @return the selected budget year
+     * @return the selected budget year, or 0 to return to the main menu
      * @throws IllegalStateException if no stored budget years exist or console input ends early
      * @author Sam Strugger
      */
@@ -126,9 +126,10 @@ public class MainMenu {
         for (int i = 0; i < budgetYears.size(); i++) {
             System.out.println((i + 1) + ". " + budgetYears.get(i));
         }
+        System.out.println("0. Return to main menu");
 
         while (true) {
-            System.out.print("Select a year (1-" + budgetYears.size() + "): ");
+            System.out.print("Select a year (0 to return to main menu): ");
 
             if (!scanner.hasNextLine()) {
                 throw new IllegalStateException("Console input ended before a year was selected.");
@@ -138,15 +139,16 @@ public class MainMenu {
             try {
                 selection = Integer.parseInt(scanner.nextLine().trim());
             } catch (NumberFormatException e) {
-                System.err.println("Please enter a number between 1 and " + budgetYears.size() + ".");
+                System.err.println("Please enter a number between 0 and " + budgetYears.size() + ".");
                 continue;
             }
 
-            if (selection < 1 || selection > budgetYears.size()) {
-                System.err.println("Please enter a number between 1 and " + budgetYears.size() + ".");
+            if (selection < 0 || selection > budgetYears.size()) {
+                System.err.println("Please enter a number between 0 and " + budgetYears.size() + ".");
                 continue;
             }
 
+            if (selection == 0) return 0;
             return budgetYears.get(selection - 1);
         }
     }
@@ -388,6 +390,7 @@ public class MainMenu {
 
             budgetYears = storedYears;
             int year = selectYear();
+            if (year == 0) return;
             System.out.println("Are you sure you want to delete budget data for " + year + "? (y/n)");
             if( !scanner.hasNextLine()){
                 return;
@@ -442,6 +445,7 @@ public class MainMenu {
 
             budgetYears = storedYears;
             int year = selectYear();
+            if (year == 0) return;
 
             Budget budget = storage.getBudget(year);
 
@@ -453,13 +457,15 @@ public class MainMenu {
             System.out.println("Select report output format:");
             System.out.println("1. Display report to console");
             System.out.println("2. Export report to csv file");
-            System.out.println("Enter your choice (1 or 2): ");
+            System.out.println("0. Return to main menu");
+            System.out.print("Enter your choice (0-2): ");
 
             if(!scanner.hasNextLine()){
                 return;
             }
 
             String choice = scanner.nextLine().trim();
+            if (choice.equals("0")) return;
 
             Reports reportGenerator = new Reports(new ArrayList<>(budget.getAllTransactions()));
             if(choice.equals("1")){
@@ -510,6 +516,7 @@ public class MainMenu {
 
             budgetYears = storedYears;
             int year = selectYear();
+            if (year == 0) return;
             DataAudit dataAudit = new DataAudit();
             Category[] categories = Category.values();
 
@@ -559,7 +566,12 @@ public class MainMenu {
                             System.err.println("Could not load the transactions for " + year + ".");
                             break;
                         }
+                        System.out.println();
+                        System.out.println("Audit results for " + year + ":");
                         System.out.println(dataAudit.runAudit(entries));
+                        System.out.print("Press Enter to return to the audit menu: ");
+                        if (!scanner.hasNextLine()) return;
+                        scanner.nextLine();
                         break;
                     case 2:
                         while (true) {
@@ -578,7 +590,7 @@ public class MainMenu {
                                 System.out.printf("%2d. %s%n", (i + 1), available.get(i).name().replace('_', ' '));
                             }
                             System.out.printf("%2d. Return to audit menu%n", 0);
-                            System.out.print("Select a category to exclude (0-" + available.size() + "): ");
+                            System.out.print("Select a category to exclude (0 to return to audit menu): ");
                             if (!scanner.hasNextLine()) {
                                 return;
                             }
@@ -610,6 +622,7 @@ public class MainMenu {
                         break;
                     case 4:
                         year = selectYear();
+                        if (year == 0) return;
                         break;
                     case 5:
                         return;

@@ -229,6 +229,7 @@ public class Main {
      * @param accounts the application's Accounts module
      * @return false if console input ended, true otherwise
      * @author Emmay Alam
+     * @author Sam Strugger
      */
     private static boolean resetPassword(Scanner scanner, Accounts accounts) {
         String userName = null;
@@ -247,6 +248,7 @@ public class Main {
                     result = readStep(scanner, "Secret answer", Validation.InputType.TEXT, TEXT_ERROR, true);
                     break;
                 default:
+                    System.out.println(PASSWORD_ERROR);
                     result = readStep(scanner, "New password", Validation.InputType.PASSWORD, PASSWORD_ERROR, true);
                     break;
             }
@@ -296,6 +298,7 @@ public class Main {
      * @param accounts the application's Accounts module
      * @return false if console input ended, true otherwise
      * @author Emmay Alam
+     * @author Sam Strugger
      */
     private static boolean createAccount(Scanner scanner, Accounts accounts) {
         System.out.println(USERNAME_REQUIREMENTS);
@@ -312,6 +315,7 @@ public class Main {
                     result = readStep(scanner, "Choose a username", Validation.InputType.USERNAME, USERNAME_ERROR, false);
                     break;
                 case 1:
+                    System.out.println(PASSWORD_ERROR);
                     result = readStep(scanner, "Choose a password", Validation.InputType.PASSWORD, PASSWORD_ERROR, true);
                     break;
                 case 2:
