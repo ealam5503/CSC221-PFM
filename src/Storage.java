@@ -1,11 +1,12 @@
-import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * Handles all reading from and writing to files for the program, including
@@ -18,15 +19,21 @@ import java.util.List;
 public class Storage {
 
     /** The folder where this Storage object keeps its files. */
-    private String dataDirectory;
+    private final String dataDirectory;
 
     /**
      * Creates a Storage object that keeps its files in the given folder.
      *
      * @param dataDirectory the folder where the files are kept
+     * @throws NullPointerException if dataDirectory is null
+     * @throws IllegalArgumentException if dataDirectory is blank
      * @author Tawseef Jadid
      */
     public Storage(String dataDirectory) {
+        Objects.requireNonNull(dataDirectory, "dataDirectory must not be null");
+        if (dataDirectory.isBlank()) {
+            throw new IllegalArgumentException("dataDirectory must not be blank");
+        }
         this.dataDirectory = dataDirectory;
     }
 
@@ -37,23 +44,19 @@ public class Storage {
      * @param fileName the name of the file to read, relative to the data folder
      * @return the lines from the file, or an empty list if the file does not exist
      * @throws IOException if the file cannot be read
+     * @throws NullPointerException if fileName is null
+     * @throws IllegalArgumentException if fileName is blank
      * @author Richard Medina
      */
     public List<String> readFile(String fileName) throws IOException {
+        validateFileName(fileName);
         Path filePath = Paths.get(dataDirectory, fileName);
-        List<String> lines = new ArrayList<>();
-        
+
         if (!Files.exists(filePath)) {
-            return lines; // Return empty list if file doesn't exist yet
+            return new ArrayList<>();
         }
 
-        try (BufferedReader reader = Files.newBufferedReader(filePath)) {
-            String line;
-            while ((line = reader.readLine()) != null) {
-                lines.add(line);
-            }
-        }
-        return lines;
+        return new ArrayList<>(Files.readAllLines(filePath));
     }
 
     /**
@@ -64,17 +67,23 @@ public class Storage {
      * @param fileName the name of the file to write, relative to the data folder
      * @param content the lines of data to write into the file
      * @throws IOException if the file cannot be written
+     * @throws NullPointerException if fileName, content, or any line in content is null
+     * @throws IllegalArgumentException if fileName is blank
      * @author Juan Balbuena
      */
     public void writeFile(String fileName, List<String> content) throws IOException {
-        Path dirPath = Paths.get(dataDirectory);
-        if (!Files.exists(dirPath)) {
-            Files.createDirectories(dirPath);
-        }
-        
+        validateFileName(fileName);
+        Objects.requireNonNull(content, "content must not be null");
+
         Path filePath = Paths.get(dataDirectory, fileName);
+        Path parentDir = filePath.getParent();
+        if (parentDir != null) {
+            Files.createDirectories(parentDir);
+        }
+
         try (BufferedWriter writer = Files.newBufferedWriter(filePath)) {
             for (String line : content) {
+                Objects.requireNonNull(line, "content lines must not be null");
                 writer.write(line);
                 writer.newLine();
             }
@@ -103,24 +112,28 @@ public class Storage {
     public List<Integer> getBudgetYears() throws IOException {
         List<Integer> years = new ArrayList<>();
         Path dirPath = Paths.get(dataDirectory);
-        
+
         if (!Files.exists(dirPath)) {
             return years;
         }
 
         try (var stream = Files.list(dirPath)) {
-            stream.forEach(path -> {
-                String fileName = path.getFileName().toString();
-                // Assuming files are named like "budget_2026.txt"
-                if (fileName.startsWith("budget_") && fileName.endsWith(".txt")) {
-                    try {
-                        String yearStr = fileName.substring(7, fileName.indexOf(".txt"));
-                        years.add(Integer.parseInt(yearStr));
-                    } catch (NumberFormatException e) {
-                        // Ignore malformed filenames
-                    }
-                }
-            });
+            stream.filter(Files::isRegularFile)
+                  .forEach(path -> {
+                      String fileName = path.getFileName().toString();
+                      // Assuming files are named like "budget_2026.txt"
+                      if (fileName.startsWith("budget_") && fileName.endsWith(".txt")) {
+                          int suffixIndex = fileName.lastIndexOf(".txt");
+                          if (suffixIndex > 7) {
+                              try {
+                                  String yearStr = fileName.substring(7, suffixIndex);
+                                  years.add(Integer.parseInt(yearStr));
+                              } catch (NumberFormatException e) {
+                                  // Ignore malformed filenames
+                              }
+                          }
+                      }
+                  });
         }
         return years;
     }
@@ -134,16 +147,18 @@ public class Storage {
      * @author Richard Medina
      */
     public void saveBudget(Budget budget) throws IOException {
-       if (budget == null) return;
-        
+        if (budget == null) {
+            return;
+        }
+
         List<String> content = new ArrayList<>();
         content.add(String.valueOf(budget.getYear()));
         for (Transaction t : budget.getAllTransactions()) {
-        content.add(t.date() + "," + t.category() + "," + t.amount());
+            content.add(t.date() + "," + t.category() + "," + t.amount());
+        }
+        writeFile("budget_" + budget.getYear() + ".txt", content);
     }
-        writeFile("budget_" + budget.getYear() + ".txt", content);    
-}
-        
+
     /**
      * Deletes the saved budget for the given year.
      *
@@ -156,6 +171,7 @@ public class Storage {
             Path filePath = Paths.get(dataDirectory, "budget_" + year + ".txt");
             return Files.deleteIfExists(filePath);
         } catch (IOException e) {
+            System.err.println("Failed to delete budget for year " + year + ": " + e.getMessage());
             return false;
         }
     }
@@ -172,12 +188,12 @@ public class Storage {
         Path dirPath = Paths.get(dataDirectory);
         if (Files.exists(dirPath)) {
             try (var stream = Files.walk(dirPath)) {
-                stream.sorted((p1, p2) -> -p1.compareTo(p2)) // Delete files before directory
+                stream.sorted(Comparator.reverseOrder())
                       .forEach(path -> {
                           try {
                               Files.delete(path);
                           } catch (IOException e) {
-                              // Handle or log deletion error
+                              // Skipped per method specification
                           }
                       });
             }
@@ -193,11 +209,6 @@ public class Storage {
      * @author Richard Medina
      */
     private Budget loadBudgetFromFile(int year) throws IOException {
-     Path filePath = Paths.get(dataDirectory, "budget_" + year + ".txt");
-        if (!Files.exists(filePath)) {
-            return null;
-        }
-        
         List<String> lines = readFile("budget_" + year + ".txt");
         if (lines.isEmpty()) {
             return null;
@@ -209,14 +220,20 @@ public class Storage {
             String line = lines.get(i);
             String[] parts = line.split(",");
             if (parts.length == 3) {
-                String date = parts[0];
-                Category category = Category.valueOf(parts[1]);
-                int amount = Integer.parseInt(parts[2]);
+                String date = parts[0].trim();
+                Category category = Category.valueOf(parts[1].trim());
+                int amount = Integer.parseInt(parts[2].trim());
 
                 budget.addTransaction(date, category, amount);
             }
         }
         return budget;
+    }
+
+    private void validateFileName(String fileName) {
+        Objects.requireNonNull(fileName, "fileName must not be null");
+        if (fileName.isBlank()) {
+            throw new IllegalArgumentException("fileName must not be blank");
+        }
+    }
 }
-}    
-    
