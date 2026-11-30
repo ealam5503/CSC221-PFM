@@ -51,8 +51,8 @@ public class Main {
             Accounts accounts;
 
             try {
-                accounts = new Accounts("users.csv");
-            } catch (UnsupportedOperationException e) {
+                accounts = new Accounts(Accounts.USERS_FILE_NAME);
+            } catch (IllegalArgumentException e) {
                 System.err.println("Could not load saved accounts: " + e.getMessage());
                 return;
             }
