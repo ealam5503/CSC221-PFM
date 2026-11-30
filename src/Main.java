@@ -22,6 +22,7 @@ public class Main {
      *
      * @param args command-line arguments; unused
      * @throws UncheckedIOException if an I/O error occurs while accessing account data
+     * @author Emmay Alam
      * @author Sam Strugger
      */
     public static void main(String[] args) {
@@ -59,7 +60,7 @@ public class Main {
 
                 switch (selection) {
                     case 1: {
-                        String userName = readInput(scanner, "Username: ", Validation.InputType.USERNAME, "Use 3 to 20 letters, digits, or underscores, starting with a letter.");
+                        String userName = readInput(scanner, "Username: ", Validation.InputType.USERNAME, "Use 3 to 20 letters, digits, or underscores, starting with a letter. Spaces are not allowed.");
                         if (userName == null) {
                             return;
                         }
