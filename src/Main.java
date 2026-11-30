@@ -24,6 +24,7 @@ public class Main {
      * @throws UncheckedIOException if an I/O error occurs while accessing account data
      * @author Emmay Alam
      * @author Sam Strugger
+     * @bug Updated username input prompt to specify that spaces are not allowed (Issue #30)
      */
     public static void main(String[] args) {
         try (Scanner scanner = new Scanner(System.in)) {
@@ -79,7 +80,7 @@ public class Main {
                     }
 
                     case 2: {
-                        String userName = readInput(scanner, "Choose a username: ", Validation.InputType.USERNAME, "Use 3 to 20 letters, digits, or underscores, starting with a letter.");
+                        String userName = readInput(scanner, "Choose a username: ", Validation.InputType.USERNAME, "Use 3 to 20 letters, digits, or underscores, starting with a letter. Spaces are not allowed.");
                         if (userName == null) {
                             return;
                         }
