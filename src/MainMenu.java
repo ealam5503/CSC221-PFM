@@ -586,15 +586,15 @@ public class MainMenu {
                             try {
                                 categorySelection = Integer.parseInt(scanner.nextLine().trim());
                             } catch (NumberFormatException e) {
-                                System.err.println("Please enter a number between 0 and " + categories.length + ".");
+                                System.err.println("Please enter a number between 0 and " + available.size() + ".");
                                 continue;
                             }
 
                             if (categorySelection == 0) {
                                 break;
                             }
-                            if (categorySelection < 0 || categorySelection > categories.length) {
-                                System.err.println("Please enter a number between 0 and " + categories.length + ".");
+                            if (categorySelection < 0 || categorySelection > available.size()) {
+                                System.err.println("Please enter a number between 0 and " + available.size() + ".");
                                 continue;
                             }
 
