@@ -6,9 +6,16 @@ import java.util.Scanner;
  * Entry point for the Personal Finance Manager application.
  * Coordinates authentication and entry into the shared main menu.
  *
+ * @author Emmay Alam
  * @author Sam Strugger
  */
 public class Main {
+    /** Username requirements, shown before a new username is chosen. */
+    private static final String USERNAME_REQUIREMENTS = "Usernames must be 3 to 20 letters, digits, or underscores, starting with a letter. Spaces are not allowed.";
+
+    /** Message shown when an entered username is rejected. */
+    private static final String USERNAME_ERROR = "Use 3 to 20 letters, digits, or underscores, starting with a letter. Spaces are not allowed.";
+    
     /**
      * Prevents creating instances of the application entry point.
      *
@@ -61,7 +68,7 @@ public class Main {
 
                 switch (selection) {
                     case 1: {
-                        String userName = readInput(scanner, "Username: ", Validation.InputType.USERNAME, "Use 3 to 20 letters, digits, or underscores, starting with a letter. Spaces are not allowed.");
+                        String userName = readInput(scanner, "Username: ", Validation.InputType.USERNAME, USERNAME_ERROR);
                         if (userName == null) {
                             return;
                         }
@@ -80,7 +87,8 @@ public class Main {
                     }
 
                     case 2: {
-                        String userName = readInput(scanner, "Choose a username: ", Validation.InputType.USERNAME, "Use 3 to 20 letters, digits, or underscores, starting with a letter. Spaces are not allowed.");
+                        System.out.println(USERNAME_REQUIREMENTS)
+                        String userName = readInput(scanner, "Choose a username: ", Validation.InputType.USERNAME, USERNAME_ERROR);
                         if (userName == null) {
                             return;
                         }
@@ -114,7 +122,7 @@ public class Main {
                     }
 
                     case 3: {
-                        String userName = readInput(scanner, "Username: ", Validation.InputType.USERNAME, "Use 3 to 20 letters, digits, or underscores, starting with a letter.");
+                        String userName = readInput(scanner, "Username: ", Validation.InputType.USERNAME, USERNAME_ERROR);
                         if (userName == null) {
                             return;
                         }
