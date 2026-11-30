@@ -8,6 +8,8 @@ import java.util.Scanner;
  *
  * @author Emmay Alam
  * @author Sam Strugger
+ * @bug Fixed unclear username requirements and rejection message (Issue #30)
+ * @bug Added a preset secret question menu with a custom question option (Issue #31)
  */
 public class Main {
     /** Username requirements, shown before a new username is chosen. */
@@ -15,7 +17,19 @@ public class Main {
 
     /** Message shown when an entered username is rejected. */
     private static final String USERNAME_ERROR = "Use 3 to 20 letters, digits, or underscores, starting with a letter. Spaces are not allowed.";
-    
+
+    /**
+     * Preset secret questions offered during account creation.
+     * Entries must not contain commas or double quotes, since they are saved to a CSV file.
+     */
+    private static final String[] SECRET_QUESTIONS = {
+        "What was the name of your first pet?",
+        "What city were you born in?",
+        "What was the name of your elementary school?",
+        "What is your mother's maiden name?",
+        "What was the make of your first car?"
+    };
+
     /**
      * Prevents creating instances of the application entry point.
      *
@@ -31,7 +45,6 @@ public class Main {
      * @throws UncheckedIOException if an I/O error occurs while accessing account data
      * @author Emmay Alam
      * @author Sam Strugger
-     * @bug Updated username input prompt to specify that spaces are not allowed (Issue #30)
      */
     public static void main(String[] args) {
         try (Scanner scanner = new Scanner(System.in)) {
@@ -87,7 +100,7 @@ public class Main {
                     }
 
                     case 2: {
-                        System.out.println(USERNAME_REQUIREMENTS)
+                        System.out.println(USERNAME_REQUIREMENTS);
                         String userName = readInput(scanner, "Choose a username: ", Validation.InputType.USERNAME, USERNAME_ERROR);
                         if (userName == null) {
                             return;
@@ -103,7 +116,7 @@ public class Main {
                             return;
                         }
 
-                        String secretQuestion = readInput(scanner, "Secret question: ", Validation.InputType.TEXT, "Enter 1 to 100 characters without commas or double quotes.");
+                        String secretQuestion = chooseSecretQuestion(scanner);
                         if (secretQuestion == null) {
                             return;
                         }
@@ -202,6 +215,45 @@ public class Main {
                 return input.trim();
             }
             System.err.println(errorMessage);
+        }
+    }
+
+    /**
+     * Lets the user pick a preset secret question or write their own.
+     * Repeats the menu until a valid selection is made or console input ends.
+     *
+     * @param scanner the shared console scanner
+     * @return the chosen or custom secret question, or null if console input ends
+     * @author Emmay Alam
+     */
+    private static String chooseSecretQuestion(Scanner scanner) {
+        int customOption = SECRET_QUESTIONS.length + 1;
+
+        while (true) {
+            System.out.println("Choose a secret question:");
+            for (int i = 0; i < SECRET_QUESTIONS.length; i++) {
+                System.out.println((i + 1) + ". " + SECRET_QUESTIONS[i]);
+            }
+            System.out.println(customOption + ". Write my own question");
+            System.out.print("Enter your selection: ");
+
+            if (!scanner.hasNextLine()) {
+                return null;
+            }
+
+            String input = scanner.nextLine().trim();
+            if (!Validation.inputValidate(input, Validation.InputType.MENU_CHOICE, 1, customOption)) {
+                System.err.println("Please enter a number between 1 and " + customOption + ".");
+                continue;
+            }
+
+            int selection = Integer.parseInt(input);
+            if (selection < customOption) {
+                return SECRET_QUESTIONS[selection - 1];
+            }
+
+            System.out.println("Secret questions must be 1 to 100 characters without commas or double quotes.");
+            return readInput(scanner, "Secret question: ", Validation.InputType.TEXT, "Enter 1 to 100 characters without commas or double quotes.");
         }
     }
 }
