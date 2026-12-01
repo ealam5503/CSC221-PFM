@@ -31,6 +31,29 @@ import java.nio.file.Paths;
 
 public class Accounts {
 
+    /**
+     * The possible results of trying to change a password, so the caller
+     * can tell the user exactly why a change failed.
+     *
+     * @author Ousseynou Diop
+     */
+    public enum PasswordChangeResult {
+        /** The password was changed and saved. */
+        SUCCESS,
+        /** No account exists with that user name. */
+        USER_NOT_FOUND,
+        /** Nobody is signed in (signed-in password change only). */
+        NOT_SIGNED_IN,
+        /** A different user is signed in than the account being reset. */
+        DIFFERENT_USER_SIGNED_IN,
+        /** The current password typed was wrong (signed-in password change). */
+        WRONG_PASSWORD,
+        /** The secret answer typed was wrong (forgot-password reset). */
+        WRONG_SECRET_ANSWER,
+        /** The new password is the same as the old one (bug #40). */
+        SAME_AS_OLD_PASSWORD
+    }
+
     /** Name of the file where all user accounts are saved. */
     public static final String USERS_FILE_NAME = "users.csv";
 
@@ -171,27 +194,29 @@ public class Accounts {
      *
      * @param currentPassword       the user's current password
      * @param newPassword           the new password
-     * @return                      true if the password was changed, false if the current
-     *                              password is wrong
+     * @return                      SUCCESS if the password was changed, otherwise the reason it failed:
+     *                              NOT_SIGNED_IN, WRONG_PASSWORD or SAME_AS_OLD_PASSWORD
      * @author Ousseynou Diop
      * @author Michael Lee
      * @author Wasif Ahmed
+     * @bug 40 New password could be identical to the old password. Fixed by Ousseynou Diop.
      */
-    public boolean changePassword(String currentPassword, String newPassword) 
+    public PasswordChangeResult changePassword(String currentPassword, String newPassword) 
     {
-        if (currentUser == null) return false;
+        if (currentUser == null) return PasswordChangeResult.NOT_SIGNED_IN;
 
         String currHash = hashPassword(currentPassword, currentUser.salt());
-        if (!currHash.equals(currentUser.passwordHash())) return false;
+        if (!currHash.equals(currentUser.passwordHash())) return PasswordChangeResult.WRONG_PASSWORD;
 
         String newHash = hashPassword(newPassword, currentUser.salt());
+        if (newHash.equals(currentUser.passwordHash())) return PasswordChangeResult.SAME_AS_OLD_PASSWORD; // Bug #40: new password must be different
         UserAccount updatedAccount = new UserAccount(currentUser.userName(), currentUser.salt(), newHash, currentUser.secretQuestion(), currentUser.secretAnswerHash());
 
         users.put(updatedAccount.userName(), updatedAccount);
         currentUser = updatedAccount;
 
         saveUsers();
-        return true;
+        return PasswordChangeResult.SUCCESS;
     }
 
 
@@ -202,22 +227,25 @@ public class Accounts {
      * @param userName     the user name of the account
      * @param secretAnswer the answer to the secret question
      * @param newPassword  the new password
-     * @return             true if the password was changed, false if the user name or
-     *                     answer is wrong
+     * @return             SUCCESS if the password was changed, otherwise the reason it failed:
+     *                     USER_NOT_FOUND, DIFFERENT_USER_SIGNED_IN, WRONG_SECRET_ANSWER
+     *                     or SAME_AS_OLD_PASSWORD
      * @author Ousseynou Diop
      * @author Michael Lee
      * @author Wasif Ahmed
+     * @bug 40 New password during reset could be identical to the old password. Fixed by Ousseynou Diop.
      */
-    public boolean changePassword(String userName, String secretAnswer, String newPassword) 
+    public PasswordChangeResult changePassword(String userName, String secretAnswer, String newPassword) 
     {
         UserAccount unsignedAccount = users.get(userName);
-        if (unsignedAccount == null) return false;
-        if (currentUser != null && !currentUser.userName().equals(userName)) return false;
+        if (unsignedAccount == null) return PasswordChangeResult.USER_NOT_FOUND;
+        if (currentUser != null && !currentUser.userName().equals(userName)) return PasswordChangeResult.DIFFERENT_USER_SIGNED_IN;
 
         String currHash = hashPassword(secretAnswer.trim().toLowerCase(), unsignedAccount.salt());
-        if (!currHash.equals(unsignedAccount.secretAnswerHash())) return false;
+        if (!currHash.equals(unsignedAccount.secretAnswerHash())) return PasswordChangeResult.WRONG_SECRET_ANSWER;
 
         String newHash = hashPassword(newPassword, unsignedAccount.salt());
+        if (newHash.equals(unsignedAccount.passwordHash())) return PasswordChangeResult.SAME_AS_OLD_PASSWORD; // Bug #40: new password must be different
         UserAccount updatedAccount = new UserAccount(unsignedAccount.userName(), unsignedAccount.salt(), newHash, unsignedAccount.secretQuestion(), unsignedAccount.secretAnswerHash());
 
         users.put(updatedAccount.userName(), updatedAccount);
@@ -225,9 +253,49 @@ public class Accounts {
         if (currentUser != null) currentUser = updatedAccount;
 
         saveUsers();
-        return true;    
+        return PasswordChangeResult.SUCCESS;    
     }
 
+    /**
+     * Changes the signed-in user's security question and answer.
+     *
+     * @param currentPassword the current password for verification
+     * @param newQuestion the new security question
+     * @param newAnswer the new security answer
+     * @return true if updated; false if signed out, the password
+     * is incorrect, or the new question or answer is invalid
+     * @throws UncheckedIOException if saving fails
+     * @author Michael Lee
+     */
+    public boolean changeSecretQuestion(String currentPassword, String newQuestion, String newAnswer) {
+        if (currentUser == null || currentPassword == null) {
+            return false;
+    }
+        if (newQuestion == null || newQuestion.isBlank() || newAnswer == null || newAnswer.isBlank()) {
+            return false;
+    }
+        if (newQuestion.contains("\n") || newQuestion.contains("\r") || newAnswer.contains("\n") || newAnswer.contains("\r")) {
+            return false;
+    }
+    String enteredHash = hashPassword(currentPassword, currentUser.salt());
+        if (!enteredHash.equals(currentUser.passwordHash())) {
+        return false;
+    }
+    String answerHash = hashPassword(newAnswer.trim().toLowerCase(), currentUser.salt());
+    UserAccount previous = currentUser;
+    UserAccount updated = new UserAccount(previous.userName(), previous.salt(), previous.passwordHash(), newQuestion, answerHash);
+    users.put(updated.userName(), updated);
+    try {
+        saveUsers();
+    } 
+    catch (UncheckedIOException e) {
+    users.put(previous.userName(), previous);
+    throw e;
+    }
+    currentUser = updated;
+    return true;
+    }
+    
     /**
      * Gets the secret question of an account, so it can be shown to a user
      * who forgot their password.
