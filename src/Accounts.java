@@ -257,6 +257,46 @@ public class Accounts {
     }
 
     /**
+     * Changes the signed-in user's security question and answer.
+     *
+     * @param currentPassword the current password for verification
+     * @param newQuestion the new security question
+     * @param newAnswer the new security answer
+     * @return true if updated; false if signed out, the password
+     * is incorrect, or the new question or answer is invalid
+     * @throws UncheckedIOException if saving fails
+     * @author Michael Lee
+     */
+    public boolean changeSecretQuestion(String currentPassword, String newQuestion, String newAnswer) {
+        if (currentUser == null || currentPassword == null) {
+            return false;
+    }
+        if (newQuestion == null || newQuestion.isBlank() || newAnswer == null || newAnswer.isBlank()) {
+            return false;
+    }
+        if (newQuestion.contains("\n") || newQuestion.contains("\r") || newAnswer.contains("\n") || newAnswer.contains("\r")) {
+            return false;
+    }
+    String enteredHash = hashPassword(currentPassword, currentUser.salt());
+        if (!enteredHash.equals(currentUser.passwordHash())) {
+        return false;
+    }
+    String answerHash = hashPassword(newAnswer.trim().toLowerCase(), currentUser.salt());
+    UserAccount previous = currentUser;
+    UserAccount updated = new UserAccount(previous.userName(), previous.salt(), previous.passwordHash(), newQuestion, answerHash);
+    users.put(updated.userName(), updated);
+    try {
+        saveUsers();
+    } 
+    catch (UncheckedIOException e) {
+    users.put(previous.userName(), previous);
+    throw e;
+    }
+    currentUser = updated;
+    return true;
+    }
+    
+    /**
      * Gets the secret question of an account, so it can be shown to a user
      * who forgot their password.
      *
