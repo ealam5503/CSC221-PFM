@@ -48,6 +48,7 @@ public class Budget {
      * Removes a specific transaction (potentially anomalous) from the budget.
      *
      * @param transaction the transaction to remove
+	 * @return true if transaction was found and removed, false if not
      * @author Tawseef Jadid
      */
 	public boolean removeTransaction(Transaction transaction) {
