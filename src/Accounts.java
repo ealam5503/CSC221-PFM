@@ -176,6 +176,7 @@ public class Accounts {
      * @author Ousseynou Diop
      * @author Michael Lee
      * @author Wasif Ahmed
+     * @bug 40 New password could be identical to the old password. Fixed by Ousseynou Diop.
      */
     public boolean changePassword(String currentPassword, String newPassword) 
     {
@@ -185,6 +186,7 @@ public class Accounts {
         if (!currHash.equals(currentUser.passwordHash())) return false;
 
         String newHash = hashPassword(newPassword, currentUser.salt());
+        if (newHash.equals(currentUser.passwordHash())) return false; // Bug #40: new password must be different
         UserAccount updatedAccount = new UserAccount(currentUser.userName(), currentUser.salt(), newHash, currentUser.secretQuestion(), currentUser.secretAnswerHash());
 
         users.put(updatedAccount.userName(), updatedAccount);
@@ -207,6 +209,7 @@ public class Accounts {
      * @author Ousseynou Diop
      * @author Michael Lee
      * @author Wasif Ahmed
+     * @bug 40 New password during reset could be identical to the old password. Fixed by Ousseynou Diop.
      */
     public boolean changePassword(String userName, String secretAnswer, String newPassword) 
     {
@@ -218,6 +221,7 @@ public class Accounts {
         if (!currHash.equals(unsignedAccount.secretAnswerHash())) return false;
 
         String newHash = hashPassword(newPassword, unsignedAccount.salt());
+        if (newHash.equals(unsignedAccount.passwordHash())) return false; // Bug #40: new password must be different
         UserAccount updatedAccount = new UserAccount(unsignedAccount.userName(), unsignedAccount.salt(), newHash, unsignedAccount.secretQuestion(), unsignedAccount.secretAnswerHash());
 
         users.put(updatedAccount.userName(), updatedAccount);
