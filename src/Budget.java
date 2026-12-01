@@ -44,6 +44,16 @@ public class Budget {
     	transactions.add(new Transaction(date, category, amount));
     }
 
+	/**
+     * Removes a specific transaction (potentially anomalous) from the budget.
+     *
+     * @param transaction the transaction to remove
+     * @author Tawseef Jadid
+     */
+	public boolean removeTransaction(Transaction transaction) {
+		return transactions.remove(transaction);
+	}
+
     /**
      * Gets every transaction in this budget.
      *
