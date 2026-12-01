@@ -4,7 +4,6 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
@@ -37,10 +36,27 @@ public class DataAudit {
 		// Nothing to do: the exclusion set is initialized at its declaration.
 		// Constructor included for JavaDoc.
 	}
-
 	/**
 	 * Runs both checks (duplicates and anomalies) on the given year's entries,
-	 * applying the current excluded categories, and returns the result as report
+	 * applying the current excluded categories, and returns the findings.
+	 *
+	 * @param entries the transactions of the selected year; must not be null
+	 * @return the formatted report; a "no issues found" message if nothing was
+	 *         flagged, never null
+	 * @throws IllegalArgumentException if {@code entries} is null
+	 * @author Andrew Zuniga
+	 */
+	public List<AuditFinding> getFindings(List<Transaction> entries) {
+	    if (entries == null) {
+	        throw new IllegalArgumentException("Entries can't be null");
+	    }
+	    List<AuditFinding> findings = new ArrayList<>();
+	    findings.addAll(findAnomalies(entries));
+	    findings.addAll(findDuplicates(entries));
+	    return List.copyOf(findings);
+	}
+	/**
+	 * Takes the entries and runs getFindings and returns the findings as a report
 	 * text ready for the shared menu to display.
 	 *
 	 * @param entries the transactions of the selected year; must not be null
@@ -50,18 +66,14 @@ public class DataAudit {
 	 * @author Andrew Zuniga
 	 */
 	public String runAudit(List<Transaction> entries) {
-		// TODO: combine findDuplicates and findAnomalies results, formatReport and
-		// return formatted string.
-		if (entries == null) { // If a null list is passed, throw an exception.
-			throw new IllegalArgumentException("Entries can't be null");
-
-		}
-		List<AuditFinding> fullAudit = new ArrayList<>();
-		fullAudit.addAll(findAnomalies(entries));
-		fullAudit.addAll(findDuplicates(entries));
-		if (fullAudit.size()==0)
-			return "Data Audit found no anomolous or duplicate entries.";
-		return DataAudit.formatReport(fullAudit);
+	    if (entries == null) {
+	        throw new IllegalArgumentException("Entries can't be null");
+	    }
+	    List<AuditFinding> findings = getFindings(entries);
+	    if (findings.isEmpty()) {
+	        return "Data Audit found no anomalous or duplicate entries.";
+	    }
+	    return formatReport(findings);
 	}
 
 	/**
@@ -297,8 +309,29 @@ public class DataAudit {
 				.thenComparing(AuditFinding::date)); // Third by the date.
 		for (AuditFinding entry : sorted) {
 			report.append(String.format("%-16s | %-21s | $ %16d | %9s | %s%n", entry.date(), entry.category(),
-					entry.amount(), entry.auditType(), entry.reason()));
+					entry.amount(), entry.auditType().toString(), entry.reason()));
 		}
 		return report.toString();
 	}
+	
+	/**
+	 * Returns a copy of the entries with every flagged transaction removed.
+	 * One copy of each duplicate is kept.
+	 *
+	 * @param entries the transactions of the selected year; must not be null
+	 * @return a new list without flagged entries, never null
+	 * @throws IllegalArgumentException if {@code entries} is null
+	 * @author Andrew Zuniga
+	 */
+	public List<Transaction> removeFlagged(List<Transaction> entries) {
+	    List<Transaction> cleaned = new ArrayList<>(entries == null ? List.of() : entries);
+	    if (entries == null) {
+	        throw new IllegalArgumentException("Entries can't be null");
+	    }
+	    for (AuditFinding f : getFindings(entries)) {
+	        cleaned.remove(new Transaction(f.date(), f.category(), f.amount()));
+	    }
+	    return cleaned;
+	}
 }
+

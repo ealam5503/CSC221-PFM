@@ -6,8 +6,23 @@
 public enum FindingType {
 
     /** The transaction repeats another one (same date, category and amount) */
-    DUPLICATE,
+    DUPLICATE("Duplicate"),
 
     /** The transaction's amount is far from what is typical for its category */
-    ANOMALY
+    ANOMALY("Anomaly");
+    
+    private final String displayName;
+
+	FindingType(String displayName) {
+        this.displayName = displayName;
+    }
+
+    @Override
+    public String toString() {
+        return displayName;
+    }
+
+    public static String getDisplayName(FindingType day) {
+        return day.toString();
+    }
 }
