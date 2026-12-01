@@ -360,6 +360,72 @@ public static boolean fileValidate(List<String> lines, String filename) {
     }
 
     /**
+     * Explains why a username or password was rejected, so the
+     * caller can show a standard message such as
+     * "Incorrect username (length too short)".
+     *
+     * The same rules as inputValidate() are used, so this returns
+     * null exactly when inputValidate(input, type, 0, 0) returns true.
+     *
+     * @param input the text entered by the user
+     * @param type USERNAME or PASSWORD
+     * @return a short reason such as "length too short", or null if
+     *         the entry is valid
+     * @throws IllegalArgumentException if type is not USERNAME or PASSWORD
+     * @bug 47 Sign-in showed account-creation prompts instead of a
+     *      standard "Incorrect username/password" message; this
+     *      method supplies the reason shown in parentheses.
+     * @author Yugin Belbase
+     */
+    public static String rejectionReason(String input, InputType type) {
+        if (type != InputType.USERNAME && type != InputType.PASSWORD) {
+            throw new IllegalArgumentException(
+                    "rejectionReason only supports USERNAME and PASSWORD");
+        }
+
+        // Step 1: nothing was entered.
+        if (input == null) {
+            return "no input";
+        }
+
+        // Step 2: passwords are checked exactly as typed (no trimming).
+        if (type == InputType.PASSWORD) {
+            if (input.isEmpty()) {
+                return "no input";
+            }
+            if (input.matches("(?s).*\\s.*")) {
+                return "contains spaces";
+            }
+            if (input.length() < MIN_PASSWORD_LENGTH) {
+                return "length too short";
+            }
+            return null;
+        }
+
+        // Step 3: usernames ignore surrounding spaces, like inputValidate().
+        String value = input.trim();
+        if (value.isEmpty()) {
+            return "no input";
+        }
+        if (value.length() < MIN_USERNAME_LENGTH) {
+            return "length too short";
+        }
+        if (value.length() > MAX_USERNAME_LENGTH) {
+            return "length too long";
+        }
+        if (value.matches("(?s).*\\s.*")) {
+            return "contains spaces";
+        }
+        if (!value.substring(0, 1).matches("[A-Za-z]")) {
+            return "must start with a letter";
+        }
+        if (!value.matches("[A-Za-z][A-Za-z0-9_]*")) {
+            return "invalid characters";
+        }
+        return null;
+    }
+
+    /**
      * Prints any CSV issues found and reports whether the file
      * has data that is formatted incorrectly.
      *
