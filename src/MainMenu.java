@@ -569,9 +569,13 @@ public class MainMenu {
                         System.out.println();
                         System.out.println("Audit results for " + year + ":");
                         System.out.println(dataAudit.runAudit(entries));
-                        System.out.print("Press Enter to return to the audit menu: ");
-                        if (!scanner.hasNextLine()) return;
-                        scanner.nextLine();
+                        if (dataAudit.getFindings(entries).isEmpty()){
+                            System.out.print("Press Enter to return to the audit menu: ");
+                            if (!scanner.hasNextLine()) return;
+                            scanner.nextLine();
+                        } else {
+                            removeAuditFindings(budget, dataAudit);
+                        }
                         break;
                     case 2:
                         while (true) {
@@ -634,6 +638,60 @@ public class MainMenu {
             System.err.println("Could not read the budget data: " + e.getMessage());
         } catch (IllegalStateException e) {
             System.err.println(e.getMessage());
+        }
+    }
+
+    /**
+     * Lets the user remove flagged transactions one at a time and saves each
+     * confirmed removal. Findings are checked again after each removal.
+     *
+     * @param budget the budget being audited
+     * @param dataAudit the auditor with the user's category exclusions
+     * @author Sam Strugger
+     */
+    private void removeAuditFindings(Budget budget, DataAudit dataAudit){
+
+        while (true){
+            List<AuditFinding> findings = dataAudit.getFindings(budget.getAllTransactions());
+            if (findings.isEmpty()){
+                System.out.println("No flagged transactions remain.");
+                return;
+            }
+
+            System.out.println();
+            System.out.println("Flagged transactions");
+            for (int i = 0; i < findings.size(); i++){
+                AuditFinding finding = findings.get(i);
+                System.out.printf("%d. %s | %s | $%d | %s%n", i + 1, finding.date(),
+                        finding.category().name().replace('_', ' '), finding.amount(), finding.auditType());
+            }
+            System.out.println("0. Return to audit menu");
+            System.out.print("Choose a transaction to remove (0 to keep the remaining entries): ");
+            if (!scanner.hasNextLine()) return;
+
+            int selection;
+            try {
+                selection = Integer.parseInt(scanner.nextLine().trim());
+            } catch (NumberFormatException e) {
+                System.err.println("Please enter a number between 0 and " + findings.size() + ".");
+                continue;
+            }
+            if (selection == 0) return;
+            if (selection < 0 || selection > findings.size()){
+                System.err.println("Please enter a number between 0 and " + findings.size() + ".");
+                continue;
+            }
+            if (!confirmAction("Remove this transaction from the saved budget? (y/n): ")) continue;
+
+            AuditFinding finding = findings.get(selection - 1);
+            budget.removeTransaction(new Transaction(finding.date(), finding.category(), finding.amount()));
+            try {
+                storage.saveBudget(budget);
+            } catch (IOException e) {
+                System.err.println("Could not save the removal: " + e.getMessage());
+                return;
+            }
+            System.out.println("Transaction removed and budget saved.");
         }
     }
 

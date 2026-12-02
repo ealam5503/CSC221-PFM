@@ -4,7 +4,6 @@ import java.util.Comparator;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.HashMap;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
 
@@ -37,10 +36,27 @@ public class DataAudit {
 		// Nothing to do: the exclusion set is initialized at its declaration.
 		// Constructor included for JavaDoc.
 	}
-
 	/**
 	 * Runs both checks (duplicates and anomalies) on the given year's entries,
-	 * applying the current excluded categories, and returns the result as report
+	 * applying the current excluded categories, and returns the findings.
+	 *
+	 * @param entries the transactions of the selected year; must not be null
+	 * @return the formatted report; a "no issues found" message if nothing was
+	 *         flagged, never null
+	 * @throws IllegalArgumentException if {@code entries} is null
+	 * @author Andrew Zuniga
+	 */
+	public List<AuditFinding> getFindings(List<Transaction> entries) {
+	    if (entries == null) {
+	        throw new IllegalArgumentException("Entries can't be null");
+	    }
+	    List<AuditFinding> findings = new ArrayList<>();
+	    findings.addAll(findAnomalies(entries));
+	    findings.addAll(findDuplicates(entries));
+	    return List.copyOf(findings);
+	}
+	/**
+	 * Takes the entries and runs getFindings and returns the findings as a report
 	 * text ready for the shared menu to display.
 	 *
 	 * @param entries the transactions of the selected year; must not be null
@@ -50,28 +66,24 @@ public class DataAudit {
 	 * @author Andrew Zuniga
 	 */
 	public String runAudit(List<Transaction> entries) {
-		// TODO: combine findDuplicates and findAnomalies results, formatReport and
-		// return formatted string.
-		if (entries == null) { // If a null list is passed, throw an exception.
-			throw new IllegalArgumentException("Entries can't be null");
-
-		}
-		List<AuditFinding> fullAudit = new ArrayList<>();
-		fullAudit.addAll(findAnomalies(entries));
-		fullAudit.addAll(findDuplicates(entries));
-		if (fullAudit.size()==0)
-			return "Data Audit found no anomolous or duplicate entries.";
-		return DataAudit.formatReport(fullAudit);
+	    if (entries == null) {
+	        throw new IllegalArgumentException("Entries can't be null");
+	    }
+	    List<AuditFinding> findings = getFindings(entries);
+	    if (findings.isEmpty()) {
+	        return "Data Audit found no anomalous or duplicate entries.";
+	    }
+	    return formatReport(findings);
 	}
 
 	/**
-	 * Finds transactions that repeat another one, meaning the same date, category
+	 * Finds potential duplicate transactions, meaning the same date, category
 	 * and amount appear more than once. Categories in the current exclusion set are
 	 * skipped. Flagged transactions returned as a list of {@link AuditFinding}.
 	 *
 	 * @param entries the transactions to check
 	 * @throws IllegalArgumentException if {@code entries} is null
-	 * @return list of findings, one per duplicated entry
+	 * @return list of findings, one entry per duplicated transaction
 	 * @author Genesis Vejar
 	 */
 	private List<AuditFinding> findDuplicates(List<Transaction> entries) {
@@ -128,18 +140,20 @@ public class DataAudit {
 	 *
 	 * @param entries the transactions to check
 	 * @throws IllegalArgumentException if {@code entries} is null
-	 * @return list of findings, one per anomalous entry
+	 * @return list of findings, one entry per anomalous transaction
 	 * @author Bobby Lu
 	 */
 	private List<AuditFinding> findAnomalies(List<Transaction> entries) {
-		// TODO: compute a typical monthly amount per category and flag outliers
+		// TODO: 
 
 		if (entries == null)
 			throw new IllegalArgumentException("Entries cannot be null");
 
 		List<AuditFinding> anomalies = new ArrayList<>();
-
+		
+		//Layered map for monthlyTotals and monethlyEntries
 		Map<String, Map<String, Long>> monthlyTotals = new HashMap<>();
+		Map<String, Map<String, List<Transaction>>> monthlyEntries = new HashMap<>();
 		for (Transaction transaction : entries) {
 
 			// Prevents excluded categories from contributing to monthly total
@@ -147,7 +161,7 @@ public class DataAudit {
 				continue;
 			String month = transaction.date().substring(0, 2);
 			boolean expense = transaction.amount() < 0;
-			String groupKey = transaction.category() + (expense ? "_EXPENSE" : "_INCOME");
+			String groupKey = transaction.category().name() + (expense ? "_EXPENSE" : "_INCOME");
 
 			// If the inner hashMap doesn't have every category key then it creates one;
 			if (!monthlyTotals.containsKey(groupKey)) {
@@ -159,6 +173,18 @@ public class DataAudit {
 
 			long amount = Math.abs((long) transaction.amount());
 			categoryTotals.put(month, categoryTotals.getOrDefault(month, 0L) + amount);
+			
+			if (!monthlyEntries.containsKey(groupKey)) {
+			    monthlyEntries.put(groupKey, new HashMap<>());
+			}
+
+			Map<String, List<Transaction>> entriesByMonth = monthlyEntries.get(groupKey);
+
+			if (!entriesByMonth.containsKey(month)) {
+			    entriesByMonth.put(month, new ArrayList<>());
+			}
+
+			entriesByMonth.get(month).add(transaction);
 		}
 		// Looping through each keySet in monthly totals
 		for (String groupKey : monthlyTotals.keySet()) {
@@ -166,7 +192,7 @@ public class DataAudit {
 			// Creates list of values without their keys
 			List<Long> amounts = new ArrayList<>(categoryTotals.values());
 			Collections.sort(amounts);
-			// If there are less than 3 entry's for each month then the month is skipped for
+			// Skip this category/direction group if it has fewer than 3 observed months.
 			// anomaly checking
 			if (amounts.size() < 3)
 				continue;
@@ -186,28 +212,34 @@ public class DataAudit {
 			double lowThreshold = median / 2.5;
 			
 			for (String month : categoryTotals.keySet()) {
-				long monthlyAmount = categoryTotals.get(month);
-				if (monthlyAmount >= highThreshold || monthlyAmount <= lowThreshold) {
-					for (Transaction transaction : entries) {
-						if (month.equals(transaction.date().substring(0, 2))) {
-							boolean expense = transaction.amount() < 0;
-							String transactionGroupKey = transaction.category().name() + (expense ? "_EXPENSE" : "_INCOME");
-							if (groupKey.equals(transactionGroupKey)) {
-								String reason = "Monthly total: $" + monthlyAmount + ", Median: $" + median;
-								// Record each transaction from the anomalous month.
-								AuditFinding findings = new AuditFinding(
-										transaction.date(),
-										transaction.category(),
-										transaction.amount(),
-										FindingType.ANOMALY,
-										reason
-										);
-								anomalies.add(findings);
-							}
-						}
+			    long monthlyAmount = categoryTotals.get(month);
 
-					}
-				}
+			    if (monthlyAmount >= highThreshold || monthlyAmount <= lowThreshold) {
+			    	String direction = groupKey.endsWith("_EXPENSE") ? "spending" : "income";
+			    	String level = monthlyAmount >= highThreshold ? "high" : "low";
+			    	
+			    	long displayedMedian = Math.round(median);
+			    	String approximation = median == displayedMedian ? "" : "approximately";
+			    	
+			    	String reason = "Monthly " + direction + " is unusually " + level
+			    	        + ": $" + monthlyAmount
+			    	        + " total; typical monthly " + direction + ": "+ approximation +" $" + displayedMedian + ".";
+
+			        List<Transaction> contributingEntries =
+			                monthlyEntries.get(groupKey).get(month);
+
+			        for (Transaction transaction : contributingEntries) {
+			            AuditFinding finding = new AuditFinding(
+			                    transaction.date(),
+			                    transaction.category(),
+			                    transaction.amount(),
+			                    FindingType.ANOMALY,
+			                    reason
+			            );
+
+			            anomalies.add(finding);
+			        }
+			    }
 			}
 		} // end of keySet loop
 
@@ -217,7 +249,7 @@ public class DataAudit {
 	}
 
 	/**
-	 * Adds to the set of categories the audit will skip.
+	 * Adds a category to the set of categories the audit will skip.
 	 *
 	 * @param categories the categories to exclude, pass Category Enum as a varargs.
 	 * @throws IllegalArgumentException if {@code categories} is null
@@ -277,8 +309,29 @@ public class DataAudit {
 				.thenComparing(AuditFinding::date)); // Third by the date.
 		for (AuditFinding entry : sorted) {
 			report.append(String.format("%-16s | %-21s | $ %16d | %9s | %s%n", entry.date(), entry.category(),
-					entry.amount(), entry.auditType(), entry.reason()));
+					entry.amount(), entry.auditType().toString(), entry.reason()));
 		}
 		return report.toString();
 	}
+	
+	/**
+	 * Returns a copy of the entries with every flagged transaction removed.
+	 * One copy of each duplicate is kept.
+	 *
+	 * @param entries the transactions of the selected year; must not be null
+	 * @return a new list without flagged entries, never null
+	 * @throws IllegalArgumentException if {@code entries} is null
+	 * @author Andrew Zuniga
+	 */
+	public List<Transaction> removeFlagged(List<Transaction> entries) {
+	    List<Transaction> cleaned = new ArrayList<>(entries == null ? List.of() : entries);
+	    if (entries == null) {
+	        throw new IllegalArgumentException("Entries can't be null");
+	    }
+	    for (AuditFinding f : getFindings(entries)) {
+	        cleaned.remove(new Transaction(f.date(), f.category(), f.amount()));
+	    }
+	    return cleaned;
+	}
 }
+
