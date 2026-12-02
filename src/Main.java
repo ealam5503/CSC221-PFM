@@ -180,6 +180,8 @@ public class Main {
      * @param accounts the application's Accounts module
      * @return false if console input ended, true otherwise
      * @author Emmay Alam
+     * @author Asher Malik
+     * @bug Inputting incorrect username/password during sign-in is unnecessarily blocked by validation (#47)
      */
     private static boolean signIn(Scanner scanner, Accounts accounts) {
         String userName = null;
@@ -188,9 +190,9 @@ public class Main {
         while (true) {
             StepResult result;
             if (step == 0) {
-                result = readStep(scanner, "Username", Validation.InputType.USERNAME, USERNAME_ERROR, false);
+                result = readUnvalidatedStep(scanner, "Username", true, false);
             } else {
-                result = readStep(scanner, "Password", Validation.InputType.PASSWORD, PASSWORD_ERROR, true);
+                result = readUnvalidatedStep(scanner, "Password", false, true);
             }
 
             if (result.action() == Action.EXIT) {
@@ -210,12 +212,60 @@ public class Main {
                 continue;
             }
 
+            String password = result.value();
+
+            String userNameReason = Validation.rejectionReason(userName, Validation.InputType.USERNAME);
+            if(userNameReason != null){
+                System.err.println("Incorrect username (" + userNameReason + ") please try again.");
+                step = 0;
+                continue;
+            }
+            String passwordReason = Validation.rejectionReason(password, Validation.InputType.PASSWORD);
+            if(passwordReason != null){
+                System.err.println("Incorrect password (" + passwordReason + ") please try again.");
+                step = 0;
+                continue;
+            }
+
             if (accounts.signIn(userName, result.value())) {
                 System.out.println("Signed in as " + accounts.getCurrentUserName() + ".");
                 return true;
             }
             System.err.println("Incorrect username or password. Please try again.");
             step = 0;
+        }
+    }
+
+    /**
+     * Prompts for one step while enforcing account-creation format rules,
+     * while still opening navigation options on a blank entry
+     *
+     * @param scanner the shared console scanner
+     * @param prompt the prompt to display
+     * @param trimInput whether surrounding spaces should be trimmed
+     * @param canGoBack whether going back a step is offered
+     * @return the entered value, or the navigation choice selected instead
+     * @author Asher Malik
+     */
+
+    private static StepResult readUnvalidatedStep(Scanner scanner, String prompt, boolean trimInput, boolean canGoBack){
+        while(true){
+            System.out.println(prompt + OPTIONS_HINT);
+            if(!scanner.hasNextLine()){
+                return StepResult.of(Action.EXIT);
+            }
+
+            String input = scanner.nextLine();
+            if(input.isBlank()){
+                Action action = chooseNavigation(scanner, canGoBack);
+                if(action == null){
+                    continue;
+                }
+                return StepResult.of(action);
+            }
+
+            return StepResult.of(trimInput ? input.trim() : input);
+
         }
     }
 
