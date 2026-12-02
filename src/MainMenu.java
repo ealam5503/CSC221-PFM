@@ -670,16 +670,17 @@ public class MainMenu {
                 System.err.println("Use at least " + Validation.MIN_PASSWORD_LENGTH + " characters with no spaces.");
                 continue;
             }
-            if (newPassword.equals(currentPassword)){
-                System.err.println("Choose a password different from your current password.");
-                continue;
-            }
-
             try {
-                if (accounts.changePassword(currentPassword, newPassword)){
+                Accounts.PasswordChangeResult result = accounts.changePassword(currentPassword, newPassword);
+                if (result == Accounts.PasswordChangeResult.SUCCESS){
                     System.out.println("Your password has been changed.");
-                } else {
+                } else if (result == Accounts.PasswordChangeResult.WRONG_PASSWORD){
                     System.err.println("The current password was incorrect. Your password has not been changed.");
+                } else if (result == Accounts.PasswordChangeResult.SAME_AS_OLD_PASSWORD){
+                    System.err.println("Choose a password different from your current password.");
+                    continue;
+                } else {
+                    System.err.println("Sign in before changing your password.");
                 }
             } catch (UncheckedIOException e) {
                 System.err.println("Could not save the password change: " + e.getMessage());
