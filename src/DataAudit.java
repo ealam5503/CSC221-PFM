@@ -216,14 +216,11 @@ public class DataAudit {
 
 			    if (monthlyAmount >= highThreshold || monthlyAmount <= lowThreshold) {
 			    	String direction = groupKey.endsWith("_EXPENSE") ? "spending" : "income";
-			    	String level = monthlyAmount >= highThreshold ? "high" : "low";
+			    	String level = monthlyAmount >= highThreshold ? "above" : "below";
 			    	
-			    	long displayedMedian = Math.round(median);
-			    	String approximation = median == displayedMedian ? "" : "approximately";
-			    	
-			    	String reason = "Monthly " + direction + " is unusually " + level
-			    	        + ": $" + monthlyAmount
-			    	        + " total; typical monthly " + direction + ": "+ approximation +" $" + displayedMedian + ".";
+			    	long displayedMedian = Math.round(median);		    	
+			    	String reason = "Monthly " + direction + " is " + level
+			    			+ " typical average of $" + displayedMedian + ".";
 
 			        List<Transaction> contributingEntries =
 			                monthlyEntries.get(groupKey).get(month);
@@ -299,18 +296,39 @@ public class DataAudit {
 	 */
 	private static String formatReport(List<AuditFinding> findings) {
 		StringBuilder report = new StringBuilder();
+		
+		// Store size of header title lengths, and compare to entry lengths for menu sizing.
+		int dateMax = 4;
+		int categoryMax = 8;
+		int amountMax = 6;
+		int reasonMax = 6;
+		for (AuditFinding sizing : findings) {
+			//Check for longest date string, recording length.
+			if (dateMax < sizing.date().length())
+				dateMax = sizing.date().length();
+			//Check for longest category string, recording length.
+			if (categoryMax < sizing.category().name().length())
+				categoryMax = sizing.category().name().length();
+			//Check for longest amount string, recording length.
+			if (amountMax < String.valueOf(sizing.amount()).length())
+				amountMax = String.valueOf(sizing.amount()).length();
+			//Check for longest reason string, recording length.
+			if (reasonMax < sizing.reason().length())
+				reasonMax = sizing.reason().length();
+		}
+		
+		
 		report.append(
-				String.format("%-16s | %-21s | %-18s | %-9s | %s%n", "Date", "Category", "Amount", "Type", "Reason")); // Header
-																														// for
-																														// report
-
-		report.append("-".repeat(120)).append(System.lineSeparator()); // Divider for report.
+				String.format("%-" + dateMax + "s | %-" + categoryMax + "s | %-" + (amountMax + 2) + "s | %-9s | %s%n", "Date", "Category", "Amount", "Type", "Reason")); // Header
+																																										// for
+																																										// report
+		report.append("-".repeat( dateMax + categoryMax + amountMax + reasonMax + 23 )).append(System.lineSeparator()); // Divider for report.
 		List<AuditFinding> sorted = new ArrayList<>(findings); // Sort all findings.
 		sorted.sort(Comparator.comparing(AuditFinding::category) // First by category.
 				.thenComparing(AuditFinding::auditType) // Second by the audit finding type.
 				.thenComparing(AuditFinding::date)); // Third by the date.
 		for (AuditFinding entry : sorted) {
-			report.append(String.format("%-16s | %-21s | $ %16d | %9s | %s%n", entry.date(), entry.category(),
+			report.append(String.format("%-" + dateMax + "s | %-" + categoryMax + "s | $ %" + amountMax + "s | %9s | %s%n", entry.date(), entry.category(),
 					entry.amount(), entry.auditType().toString(), entry.reason()));
 		}
 		return report.toString();
@@ -336,4 +354,3 @@ public class DataAudit {
 	    return cleaned;
 	}
 }
-
