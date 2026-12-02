@@ -250,6 +250,7 @@ public class DataAudit {
 
 	/**
 	 * Adds a category to the set of categories the audit will skip.
+	 * Null category elements are ignored.
 	 *
 	 * @param categories the categories to exclude, pass Category Enum as a varargs.
 	 * @throws IllegalArgumentException if {@code categories} is null
@@ -261,8 +262,9 @@ public class DataAudit {
 		}
 		
 		for (Category n : categories)
-			excludedCategories.add(n);
-	    
+			if (n != null) {
+				excludedCategories.add(n);
+			}
 	}
 
 	/**

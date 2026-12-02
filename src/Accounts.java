@@ -54,6 +54,28 @@ public class Accounts {
         SAME_AS_OLD_PASSWORD
     }
 
+    /**
+     * The possible results of trying to change the account's username, so the caller
+     * can tell the user exactly why a change failed.
+     *
+     * @author Wasif Ahmed
+     */
+    public enum UsernameChangeResult 
+    {
+        /** The username was changed and saved. */
+        SUCCESS,
+        /** Nobody is signed in */
+        NOT_SIGNED_IN, 
+        /** The current password typed was wrong */
+        WRONG_PASSWORD, 
+        /** The new username does not follow the standard convention */
+        INVALID_USERNAME,
+        /** The new username is the same as the old one */
+        SAME_AS_OLD_USERNAME, 
+        /** Another account already uses the username */
+        USERNAME_TAKEN
+    }
+
     /** Name of the file where all user accounts are saved. */
     public static final String USERS_FILE_NAME = "users.csv";
 
@@ -189,6 +211,47 @@ public class Accounts {
     }
 
     /**
+     * Changes the username of the account, the user must type their password first
+     * 
+     * @param currentPassword   the user's current password
+     * @param newUserName       the new username
+     * @return                  SUCCESS if the username was changed, otherwise the reason it failed:
+     *                          NOT_SIGNED_IN, WRONG_PASSWORD or SAME_AS_OLD_USERNAME
+     * @author Wasif Ahmed
+     */
+    public UsernameChangeResult changeUsername(String currentPassword, String newUserName)
+    {
+        if (currentUser == null) return UsernameChangeResult.NOT_SIGNED_IN;
+
+        String currHash = hashPassword(currentPassword, currentUser.salt());
+        if (!currHash.equals(currentUser.passwordHash())) return UsernameChangeResult.WRONG_PASSWORD;
+
+        if (newUserName == null || !newUserName.matches("[A-Za-z0-9_.]{3,20}")) return UsernameChangeResult.INVALID_USERNAME;
+        if (newUserName.equals(currentUser.userName())) return UsernameChangeResult.SAME_AS_OLD_USERNAME;
+        if (userExists(newUserName)) return UsernameChangeResult.USERNAME_TAKEN;
+
+        UserAccount previous = currentUser;
+        UserAccount updated = new UserAccount(newUserName, previous.salt(), previous.passwordHash(), previous.secretQuestion(), previous.secretAnswerHash());
+
+        users.remove(previous.userName());
+        users.put(updated.userName(), updated);
+
+        try 
+        {
+            saveUsers();
+        } 
+        catch (UncheckedIOException e) 
+        {
+            users.remove(updated.userName());
+            users.put(previous.userName(), previous);
+            throw e;
+        }
+
+        currentUser = updated;
+        return UsernameChangeResult.SUCCESS;
+    }
+
+    /**
      * Changes the password of the signed in user. The user must type their
      * current password first.
      *
@@ -266,34 +329,36 @@ public class Accounts {
      * is incorrect, or the new question or answer is invalid
      * @throws UncheckedIOException if saving fails
      * @author Michael Lee
+     * @author Wasif Ahmed
      */
-    public boolean changeSecretQuestion(String currentPassword, String newQuestion, String newAnswer) {
-        if (currentUser == null || currentPassword == null) {
-            return false;
-    }
-        if (newQuestion == null || newQuestion.isBlank() || newAnswer == null || newAnswer.isBlank()) {
-            return false;
-    }
-        if (newQuestion.contains("\n") || newQuestion.contains("\r") || newAnswer.contains("\n") || newAnswer.contains("\r")) {
-            return false;
-    }
-    String enteredHash = hashPassword(currentPassword, currentUser.salt());
-        if (!enteredHash.equals(currentUser.passwordHash())) {
-        return false;
-    }
-    String answerHash = hashPassword(newAnswer.trim().toLowerCase(), currentUser.salt());
-    UserAccount previous = currentUser;
-    UserAccount updated = new UserAccount(previous.userName(), previous.salt(), previous.passwordHash(), newQuestion, answerHash);
-    users.put(updated.userName(), updated);
-    try {
-        saveUsers();
-    } 
-    catch (UncheckedIOException e) {
-    users.put(previous.userName(), previous);
-    throw e;
-    }
-    currentUser = updated;
-    return true;
+    public boolean changeSecretQuestion(String currentPassword, String newQuestion, String newAnswer) 
+    {
+        if (currentUser == null || currentPassword == null) return false;
+        if (newQuestion == null || newQuestion.isBlank() || newAnswer == null || newAnswer.isBlank()) return false;
+        if (newQuestion.contains("\n") || newQuestion.contains("\r") || newAnswer.contains("\n") || newAnswer.contains("\r")) return false;
+
+        String enteredHash = hashPassword(currentPassword, currentUser.salt());
+        
+        if (!enteredHash.equals(currentUser.passwordHash())) return false;
+        
+        String answerHash = hashPassword(newAnswer.trim().toLowerCase(), currentUser.salt());
+        
+        UserAccount previous = currentUser;
+        UserAccount updated = new UserAccount(previous.userName(), previous.salt(), previous.passwordHash(), newQuestion, answerHash);
+        
+        users.put(updated.userName(), updated);
+        try 
+        {
+            saveUsers();
+        } 
+        catch (UncheckedIOException e) 
+        {
+            users.put(previous.userName(), previous);
+            throw e;
+        }
+
+        currentUser = updated;
+        return true;
     }
     
     /**
