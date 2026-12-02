@@ -50,7 +50,7 @@ public class MainMenu {
         System.out.println("3. Generate annual report");
         System.out.println("4. Audit annual data");
         System.out.println("5. Sign out");
-        System.out.println("6. Change password");
+        System.out.println("6. Update account information");
         System.out.println("7. Delete account");
         System.out.println();
         System.out.print("Enter your selection: ");
@@ -96,7 +96,7 @@ public class MainMenu {
                     signOut();
                     return;
                 case 6:
-                    changePassword();
+                    updateAccountInfo();
                     return;
                 case 7:
                     deleteUser();
@@ -694,6 +694,170 @@ public class MainMenu {
             System.out.println("Transaction removed and budget saved.");
         }
     }
+
+
+    /**
+     * Displays the accounts submenu so the signed-in user can update
+     * their username, password, or security question
+     *
+     * @author Asher Malik
+     * @bug Updating user account information is not available (Issue #38)
+     */
+    public void updateAccountInfo(){
+        if(accounts == null){
+            System.err.println("Accounts module is not connected yet");
+            return;
+        }
+
+        if(!accounts.isSignedIn()){
+            System.err.println("No user is currently signed in");
+            return;
+        }
+
+        while(true) {
+            System.out.println();
+            System.out.println("Update Account Information");
+            System.out.println("--------------------------");
+            System.out.println("1. Change username");
+            System.out.println("2. Change Password");
+            System.out.println("3. Change security question");
+            System.out.println("4. Return to main menu");
+            System.out.print("Enter Your Selection: ");
+
+
+            if (!scanner.hasNextLine()) {
+                return;
+            }
+
+            String input = scanner.nextLine().trim();
+            if (!Validation.inputValidate(input, Validation.InputType.MENU_CHOICE, 1, 4)) {
+                System.err.println("Please enter a number between 1 and 4");
+                continue;
+            }
+
+            int selection = Integer.parseInt(input);
+
+            switch(selection){
+                case 1:
+                    changeUsername();
+                    break;
+                case 2:
+                    changePassword();
+                    break;
+                case 3:
+                    changeSecretQuestion();
+                    break;
+                case 4:
+                    return;
+            }
+
+        }
+    }
+
+    /**
+     * Prompts for confirmation and a new username, then dedicates to
+     * accounts once updates are supported by Accounts module
+     *
+     * @author Asher Malik
+     */
+
+    public void changeUsername(){
+        if (!accounts.isSignedIn()){
+            System.err.println("Sign in before changing your username.");
+            return;
+        }
+
+        System.out.print("Current password (leave blank to cancel): ");
+        if (!scanner.hasNextLine()) return;
+
+        String currentPassword = scanner.nextLine();
+        if (currentPassword.isEmpty()) return;
+
+        System.out.println("New username must be 3 to 20 letters, digits, or underscores, starting with a letter.");
+
+        while (true){
+            System.out.print("New username (leave blank to cancel): ");
+            if (!scanner.hasNextLine()) return;
+
+            String newUserName = scanner.nextLine().trim();
+            if (newUserName.isEmpty()) return;
+
+            String reason = Validation.rejectionReason(newUserName, Validation.InputType.USERNAME);
+            if(reason != null){
+                System.err.println("Invalid username (" + reason + ")");
+                continue;
+            }
+
+            try {
+                Accounts.UsernameChangeResult result = accounts.changeUsername(currentPassword, newUserName);
+                if (result == Accounts.UsernameChangeResult.SUCCESS){
+                    System.out.println("Your username has been changed.");
+                } else if (result == Accounts.UsernameChangeResult.WRONG_PASSWORD){
+                    System.err.println("The current password was incorrect. Your username has not been changed.");
+                } else if (result == Accounts.UsernameChangeResult.SAME_AS_OLD_USERNAME){
+                    System.err.println("Choose a username different from your current username.");
+                    continue;
+                } else {
+                    System.err.println("Sign in before changing your username.");
+                }
+            } catch (UncheckedIOException e) {
+                System.err.println("Could not save the username change: " + e.getMessage());
+            }
+            return;
+        }
+    }
+
+
+    /**
+     * Prompts for confirmation and a new security question and password, then
+     * dedicates to Accounts once security question updates are supported
+     *
+     * @author Asher Malik
+     */
+    public void changeSecretQuestion(){
+        System.out.print("Current Password: ");
+        if(!scanner.hasNextLine()){
+            return;
+        }
+
+        String currentPassword = scanner.nextLine();
+
+        System.out.print("New security question: ");
+        if(!scanner.hasNextLine()){
+            return;
+        }
+
+        String newQuestion = scanner.nextLine().trim();
+        if(!Validation.inputValidate(newQuestion, Validation.InputType.TEXT, 0, 0)){
+            System.err.println("Enter 1 to 100 characters without commas or double quotes.");
+            return;
+        }
+
+
+        System.out.print("New security answer: ");
+        if(!scanner.hasNextLine()){
+            return;
+        }
+
+        String newAnswer = scanner.nextLine().trim();
+        if(!Validation.inputValidate(newAnswer, Validation.InputType.TEXT, 0,0 )){
+            System.err.println("Enter 1 to 100 characters without commas or double quotes.");
+            return;
+        }
+
+        try{
+            if(accounts.changeSecretQuestion(currentPassword, newQuestion, newAnswer)){
+                System.out.println("Security question updated successfully.");
+            }else{
+                System.err.println("Current password was incorrect.");
+            }
+        }catch (UncheckedIOException e){
+            System.err.println("Could not save updated account information: " + e.getMessage());
+        }
+
+    }
+
+
 
     /**
      * Prompts the signed-in user for their current password and a new password.
