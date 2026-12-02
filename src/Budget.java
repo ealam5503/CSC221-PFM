@@ -44,6 +44,17 @@ public class Budget {
     	transactions.add(new Transaction(date, category, amount));
     }
 
+	/**
+     * Removes a specific transaction (potentially anomalous) from the budget.
+     *
+     * @param transaction the transaction to remove
+	 * @return true if transaction was found and removed, false if not
+     * @author Tawseef Jadid
+     */
+	public boolean removeTransaction(Transaction transaction) {
+		return transactions.remove(transaction);
+	}
+
     /**
      * Gets every transaction in this budget.
      *
@@ -57,12 +68,15 @@ public class Budget {
     /**
      * Gets only the transactions in one category.
      *
-     * @param category the category to look for
+     * @param category the category to look for (a null category gives an empty list)
      * @return a copy of the list of matching transactions (empty if none)
      * @author Juan Balbuena
      */
     public List<Transaction> getTransactions(Category category) {
         List<Transaction> matches = new ArrayList<>();
+        if (category == null) {
+            return matches;
+        }
         for (Transaction t : transactions) {
             if (t.category() == category) {
                 matches.add(t);
