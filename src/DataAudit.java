@@ -144,55 +144,41 @@ public class DataAudit {
 	 * @author Bobby Lu
 	 */
 	private List<AuditFinding> findAnomalies(List<Transaction> entries) {
-		// TODO: 
-
+		
 		if (entries == null)
 			throw new IllegalArgumentException("Entries cannot be null");
 
 		List<AuditFinding> anomalies = new ArrayList<>();
 		
-		//Layered map for monthlyTotals and monethlyEntries
-		Map<String, Map<String, Long>> monthlyTotals = new HashMap<>();
-		Map<String, Map<String, List<Transaction>>> monthlyEntries = new HashMap<>();
+		//Group transactions by category and income/expense direction.
+		Map<String, List<Transaction>> groupedEntries = new HashMap<>();
+
 		for (Transaction transaction : entries) {
 
-			// Prevents excluded categories from contributing to monthly total
+			//Skip transactions in excluded categories.
 			if (excludedCategories.contains(transaction.category()))
 				continue;
-			String month = transaction.date().substring(0, 2);
 			boolean expense = transaction.amount() < 0;
 			String groupKey = transaction.category().name() + (expense ? "_EXPENSE" : "_INCOME");
 
-			// If the inner hashMap doesn't have every category key then it creates one;
-			if (!monthlyTotals.containsKey(groupKey)) {
-				monthlyTotals.put(groupKey, new HashMap<>());
-			} // end of category key check
-
-			Map<String, Long> categoryTotals = monthlyTotals.get(groupKey);
-			// check for expense and transform it into absolute values
-
-			long amount = Math.abs((long) transaction.amount());
-			categoryTotals.put(month, categoryTotals.getOrDefault(month, 0L) + amount);
+			//Create a transaction list if this group does not exist.
+			if (!groupedEntries.containsKey(groupKey)) {
+			    groupedEntries.put(groupKey, new ArrayList<>());
+			}
+			groupedEntries.get(groupKey).add(transaction);
 			
-			if (!monthlyEntries.containsKey(groupKey)) {
-			    monthlyEntries.put(groupKey, new HashMap<>());
-			}
-
-			Map<String, List<Transaction>> entriesByMonth = monthlyEntries.get(groupKey);
-
-			if (!entriesByMonth.containsKey(month)) {
-			    entriesByMonth.put(month, new ArrayList<>());
-			}
-
-			entriesByMonth.get(month).add(transaction);
 		}
-		// Looping through each keySet in monthly totals
-		for (String groupKey : monthlyTotals.keySet()) {
-			Map<String, Long> categoryTotals = monthlyTotals.get(groupKey);
-			// Creates list of values without their keys
-			List<Long> amounts = new ArrayList<>(categoryTotals.values());
+		//Check each category/direction group separately
+		for (String groupKey : groupedEntries.keySet()) {
+		    List<Transaction> categoryEntries = groupedEntries.get(groupKey);
+
+		    List<Long> amounts = new ArrayList<>();
+
+		    for (Transaction transaction : categoryEntries) {
+		        amounts.add(Math.abs((long) transaction.amount()));
+		    }
 			Collections.sort(amounts);
-			// Skip this category/direction group if it has fewer than 3 observed months.
+			// Skip this category/direction group if it has fewer than 3 transactions.
 			// anomaly checking
 			if (amounts.size() < 3)
 				continue;
@@ -207,42 +193,33 @@ public class DataAudit {
 			}
 			if (median == 0)
 				continue;
-			// 2.5 is a arbitrary number used for proof on concept
-			double highThreshold = median * 2.5;
-			double lowThreshold = median / 2.5;
+			// Flag amounts at least 3 times or less than 1/3 of the median
+			double highThreshold = median * 3;
+			double lowThreshold = median / 3;
 			
-			for (String month : categoryTotals.keySet()) {
-			    long monthlyAmount = categoryTotals.get(month);
+			for (Transaction transaction : categoryEntries) {
+			    long amount = Math.abs((long) transaction.amount());
 
-			    if (monthlyAmount >= highThreshold || monthlyAmount <= lowThreshold) {
+			    if (amount >= highThreshold || amount <= lowThreshold) {
 			    	String direction = groupKey.endsWith("_EXPENSE") ? "spending" : "income";
-			    	String level = monthlyAmount >= highThreshold ? "above" : "below";
+			    	String level = amount >= highThreshold ? "above" : "below";
 			    	
-			    	long displayedMedian = Math.round(median);		    	
-			    	String reason = "Monthly " + direction + " is " + level
-			    			+ " typical average of $" + displayedMedian + ".";
-
-			        List<Transaction> contributingEntries =
-			                monthlyEntries.get(groupKey).get(month);
-
-			        for (Transaction transaction : contributingEntries) {
-			            AuditFinding finding = new AuditFinding(
+			    	String reason = "Individual " + direction
+			    	        + " is " + level
+			    	        + " the category median of $" + median;
+			    	
+			    	AuditFinding finding = new AuditFinding(
 			                    transaction.date(),
 			                    transaction.category(),
 			                    transaction.amount(),
 			                    FindingType.ANOMALY,
 			                    reason
 			            );
-
 			            anomalies.add(finding);
-			        }
 			    }
 			}
 		} // end of keySet loop
-
 		return anomalies;
-
-	
 	}
 
 	/**
