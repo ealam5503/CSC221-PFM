@@ -36,8 +36,10 @@ public class Accounts {
      * can tell the user exactly why a change failed.
      *
      * @author Ousseynou Diop
+     * @author Wasif Ahmed
      */
-    public enum PasswordChangeResult {
+    public enum AccountOperationResult 
+    {
         /** The password was changed and saved. */
         SUCCESS,
         /** No account exists with that user name. */
@@ -51,23 +53,7 @@ public class Accounts {
         /** The secret answer typed was wrong (forgot-password reset). */
         WRONG_SECRET_ANSWER,
         /** The new password is the same as the old one (bug #40). */
-        SAME_AS_OLD_PASSWORD
-    }
-
-    /**
-     * The possible results of trying to change the account's username, so the caller
-     * can tell the user exactly why a change failed.
-     *
-     * @author Wasif Ahmed
-     */
-    public enum UsernameChangeResult 
-    {
-        /** The username was changed and saved. */
-        SUCCESS,
-        /** Nobody is signed in */
-        NOT_SIGNED_IN, 
-        /** The current password typed was wrong */
-        WRONG_PASSWORD, 
+        SAME_AS_OLD_PASSWORD,
         /** The new username does not follow the standard convention */
         INVALID_USERNAME,
         /** The new username is the same as the old one */
@@ -219,16 +205,16 @@ public class Accounts {
      *                          NOT_SIGNED_IN, WRONG_PASSWORD or SAME_AS_OLD_USERNAME
      * @author Wasif Ahmed
      */
-    public UsernameChangeResult changeUsername(String currentPassword, String newUserName)
+    public AccountOperationResult changeUsername(String currentPassword, String newUserName)
     {
-        if (currentUser == null) return UsernameChangeResult.NOT_SIGNED_IN;
+        if (currentUser == null) return AccountOperationResult.NOT_SIGNED_IN;
 
         String currHash = hashPassword(currentPassword, currentUser.salt());
-        if (!currHash.equals(currentUser.passwordHash())) return UsernameChangeResult.WRONG_PASSWORD;
+        if (!currHash.equals(currentUser.passwordHash())) return AccountOperationResult.WRONG_PASSWORD;
 
-        if (newUserName == null || !newUserName.matches("[A-Za-z0-9_.]{3,20}")) return UsernameChangeResult.INVALID_USERNAME;
-        if (newUserName.equals(currentUser.userName())) return UsernameChangeResult.SAME_AS_OLD_USERNAME;
-        if (userExists(newUserName)) return UsernameChangeResult.USERNAME_TAKEN;
+        if (newUserName == null || !newUserName.matches("[A-Za-z0-9_.]{3,20}")) return AccountOperationResult.INVALID_USERNAME;
+        if (newUserName.equals(currentUser.userName())) return AccountOperationResult.SAME_AS_OLD_USERNAME;
+        if (userExists(newUserName)) return AccountOperationResult.USERNAME_TAKEN;
 
         UserAccount previous = currentUser;
         UserAccount updated = new UserAccount(newUserName, previous.salt(), previous.passwordHash(), previous.secretQuestion(), previous.secretAnswerHash());
@@ -248,7 +234,7 @@ public class Accounts {
         }
 
         currentUser = updated;
-        return UsernameChangeResult.SUCCESS;
+        return AccountOperationResult.SUCCESS;
     }
 
     /**
@@ -264,22 +250,22 @@ public class Accounts {
      * @author Wasif Ahmed
      * @bug 40 New password could be identical to the old password. Fixed by Ousseynou Diop.
      */
-    public PasswordChangeResult changePassword(String currentPassword, String newPassword) 
+    public AccountOperationResult changePassword(String currentPassword, String newPassword) 
     {
-        if (currentUser == null) return PasswordChangeResult.NOT_SIGNED_IN;
+        if (currentUser == null) return AccountOperationResult.NOT_SIGNED_IN;
 
         String currHash = hashPassword(currentPassword, currentUser.salt());
-        if (!currHash.equals(currentUser.passwordHash())) return PasswordChangeResult.WRONG_PASSWORD;
+        if (!currHash.equals(currentUser.passwordHash())) return AccountOperationResult.WRONG_PASSWORD;
 
         String newHash = hashPassword(newPassword, currentUser.salt());
-        if (newHash.equals(currentUser.passwordHash())) return PasswordChangeResult.SAME_AS_OLD_PASSWORD; // Bug #40: new password must be different
+        if (newHash.equals(currentUser.passwordHash())) return AccountOperationResult.SAME_AS_OLD_PASSWORD; // Bug #40: new password must be different
         UserAccount updatedAccount = new UserAccount(currentUser.userName(), currentUser.salt(), newHash, currentUser.secretQuestion(), currentUser.secretAnswerHash());
 
         users.put(updatedAccount.userName(), updatedAccount);
         currentUser = updatedAccount;
 
         saveUsers();
-        return PasswordChangeResult.SUCCESS;
+        return AccountOperationResult.SUCCESS;
     }
 
 
@@ -298,17 +284,17 @@ public class Accounts {
      * @author Wasif Ahmed
      * @bug 40 New password during reset could be identical to the old password. Fixed by Ousseynou Diop.
      */
-    public PasswordChangeResult changePassword(String userName, String secretAnswer, String newPassword) 
+    public AccountOperationResult changePassword(String userName, String secretAnswer, String newPassword) 
     {
         UserAccount unsignedAccount = users.get(userName);
-        if (unsignedAccount == null) return PasswordChangeResult.USER_NOT_FOUND;
-        if (currentUser != null && !currentUser.userName().equals(userName)) return PasswordChangeResult.DIFFERENT_USER_SIGNED_IN;
+        if (unsignedAccount == null) return AccountOperationResult.USER_NOT_FOUND;
+        if (currentUser != null && !currentUser.userName().equals(userName)) return AccountOperationResult.DIFFERENT_USER_SIGNED_IN;
 
         String currHash = hashPassword(secretAnswer.trim().toLowerCase(), unsignedAccount.salt());
-        if (!currHash.equals(unsignedAccount.secretAnswerHash())) return PasswordChangeResult.WRONG_SECRET_ANSWER;
+        if (!currHash.equals(unsignedAccount.secretAnswerHash())) return AccountOperationResult.WRONG_SECRET_ANSWER;
 
         String newHash = hashPassword(newPassword, unsignedAccount.salt());
-        if (newHash.equals(unsignedAccount.passwordHash())) return PasswordChangeResult.SAME_AS_OLD_PASSWORD; // Bug #40: new password must be different
+        if (newHash.equals(unsignedAccount.passwordHash())) return AccountOperationResult.SAME_AS_OLD_PASSWORD; // Bug #40: new password must be different
         UserAccount updatedAccount = new UserAccount(unsignedAccount.userName(), unsignedAccount.salt(), newHash, unsignedAccount.secretQuestion(), unsignedAccount.secretAnswerHash());
 
         users.put(updatedAccount.userName(), updatedAccount);
@@ -316,7 +302,7 @@ public class Accounts {
         if (currentUser != null) currentUser = updatedAccount;
 
         saveUsers();
-        return PasswordChangeResult.SUCCESS;    
+        return AccountOperationResult.SUCCESS;    
     }
 
     /**
