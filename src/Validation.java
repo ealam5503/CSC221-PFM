@@ -23,16 +23,19 @@ public class Validation {
      * @param dateStr date read from CSV file
      * @return true if date is valid, false if format of date
      *         is incorrect or dates have different years
+     * @bug 61 regex was too strict and rejected valid dates from early in the year
+     *     without a "0" in front such as "6/19/2023"; 
+     *     regex criteria broadend to include these kinds of dates
      * @author Eliott Edeki
      */
     
     public static boolean dateValidate(String dateStr) {
-        if (dateStr == null) {
+       if (dateStr == null) {
             return false;
         }
 
-        // 1. Enforce strict MM/DD/YYYY format using regex
-        String regex = "^(0[1-9]|1[0-2])/([0-2][0-9]|3[0-1])/\\d{4}$";
+        // 1. Allow 1 or 2 digits for month (1-12) and day (1-31), and 4 digits for year
+        String regex = "^(0?[1-9]|1[0-2])/(0?[1-9]|[12][0-9]|3[01])/\\d{4}$";
         if (!dateStr.matches(regex)) {
             return false;
         }
@@ -73,6 +76,7 @@ public class Validation {
 
         // 4. Validate that the day fits within the month's maximum days
         return day <= maxDays;
+    }
 
     }
 
