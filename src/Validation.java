@@ -78,7 +78,6 @@ public class Validation {
         return day <= maxDays;
     }
 
-    }
 
     /**
     * Categories allowed in CSV file.
