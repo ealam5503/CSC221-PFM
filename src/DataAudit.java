@@ -196,6 +196,7 @@ public class DataAudit {
 			// Flag amounts at least 3 times or less than 1/3 of the median
 			double highThreshold = median * 3;
 			double lowThreshold = median / 3;
+			int roundedMedian = (int) Math.round(median); // for display.
 			
 			for (Transaction transaction : categoryEntries) {
 			    long amount = Math.abs((long) transaction.amount());
@@ -205,8 +206,8 @@ public class DataAudit {
 			    	String level = amount >= highThreshold ? "above" : "below";
 			    	
 			    	String reason = "Individual " + direction
-			    	        + " is " + level
-			    	        + " the category median of $" + median;
+			    	        + " is significantly " + level
+			    	        + " the category median of $" + roundedMedian;
 			    	
 			    	AuditFinding finding = new AuditFinding(
 			                    transaction.date(),
