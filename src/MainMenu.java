@@ -789,12 +789,12 @@ public class MainMenu {
             }
 
             try {
-                Accounts.UsernameChangeResult result = accounts.changeUsername(currentPassword, newUserName);
-                if (result == Accounts.UsernameChangeResult.SUCCESS){
+                Accounts.AccountOperationResult result = accounts.changeUsername(currentPassword, newUserName);
+                if (result == Accounts.AccountOperationResult.SUCCESS){
                     System.out.println("Your username has been changed.");
-                } else if (result == Accounts.UsernameChangeResult.WRONG_PASSWORD){
+                } else if (result == Accounts.AccountOperationResult.WRONG_PASSWORD){
                     System.err.println("The current password was incorrect. Your username has not been changed.");
-                } else if (result == Accounts.UsernameChangeResult.SAME_AS_OLD_USERNAME){
+                } else if (result == Accounts.AccountOperationResult.SAME_AS_OLD_USERNAME){
                     System.err.println("Choose a username different from your current username.");
                     continue;
                 } else {
@@ -893,12 +893,12 @@ public class MainMenu {
                 continue;
             }
             try {
-                Accounts.PasswordChangeResult result = accounts.changePassword(currentPassword, newPassword);
-                if (result == Accounts.PasswordChangeResult.SUCCESS){
+                Accounts.AccountOperationResult result = accounts.changePassword(currentPassword, newPassword);
+                if (result == Accounts.AccountOperationResult.SUCCESS){
                     System.out.println("Your password has been changed.");
-                } else if (result == Accounts.PasswordChangeResult.WRONG_PASSWORD){
+                } else if (result == Accounts.AccountOperationResult.WRONG_PASSWORD){
                     System.err.println("The current password was incorrect. Your password has not been changed.");
-                } else if (result == Accounts.PasswordChangeResult.SAME_AS_OLD_PASSWORD){
+                } else if (result == Accounts.AccountOperationResult.SAME_AS_OLD_PASSWORD){
                     System.err.println("Choose a password different from your current password.");
                     continue;
                 } else {

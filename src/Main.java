@@ -327,21 +327,21 @@ public class Main {
                     secretAnswer = result.value();
                     break;
                 default:
-                    Accounts.PasswordChangeResult passwordResult = accounts.changePassword(userName, secretAnswer, result.value());
-                    if (passwordResult == Accounts.PasswordChangeResult.SUCCESS){
+                    Accounts.AccountOperationResult passwordResult = accounts.changePassword(userName, secretAnswer, result.value());
+                    if (passwordResult == Accounts.AccountOperationResult.SUCCESS){
                         System.out.println("Password reset. You can now sign in.");
                         return true;
                     }
-                    if (passwordResult == Accounts.PasswordChangeResult.SAME_AS_OLD_PASSWORD){
+                    if (passwordResult == Accounts.AccountOperationResult.SAME_AS_OLD_PASSWORD){
                         System.err.println("Choose a password different from your current password.");
                         continue;
                     }
-                    if (passwordResult == Accounts.PasswordChangeResult.WRONG_SECRET_ANSWER){
+                    if (passwordResult == Accounts.AccountOperationResult.WRONG_SECRET_ANSWER){
                         System.err.println("The secret answer was incorrect. Please try again.");
                         step = 1;
                         continue;
                     }
-                    if (passwordResult == Accounts.PasswordChangeResult.USER_NOT_FOUND){
+                    if (passwordResult == Accounts.AccountOperationResult.USER_NOT_FOUND){
                         System.err.println("No account was found with that username. Please try again.");
                         step = 0;
                         continue;
