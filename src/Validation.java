@@ -183,6 +183,10 @@ public static boolean headerValidate(String header, int headercount) {
      * @param lines row entries from the CSV file
      * @param filename name of the CSV file
      * @return true if file is valid, false otherwise
+     * @bug 70 valid duplicate dates are treated as from
+     *    different years since one has a leading zero
+     *    and one doesn't; replace substring(6) with 
+     *    split("/") to reliably isolate year from string
      * @author Amina Zaman
      */
 public static boolean fileValidate(List<String> lines, String filename) {
@@ -212,10 +216,15 @@ public static boolean fileValidate(List<String> lines, String filename) {
     if (parts.length != 3) {
         return false;
     }
-        if (!dateValidate(parts[0])) {
-    return false;
+    if (!dateValidate(parts[0])) {
+        return false;
     }
-    String currentYear = parts[0].substring(6);
+        
+    String[] dateParts = parts[0].split("/");
+        if (dateParts.length != 3) {
+            return false;
+        }
+    String currentYear = dateParts[2];
 
     if (year == null) {
         year = currentYear;
