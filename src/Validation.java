@@ -186,6 +186,9 @@ public static boolean headerValidate(String header, int headercount) {
      *    different years since one has a leading zero
      *    and one doesn't; replace substring(6) with 
      *    split("/") to reliably isolate year from string
+     * @bug 61 change of category name caused parser to
+     *    shift columns resulting in "invalid date errors";
+     *    parse with split("/") to reliably isolate year from string
      * @author Amina Zaman
      */
 public static boolean fileValidate(List<String> lines, String filename) {
