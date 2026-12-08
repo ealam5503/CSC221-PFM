@@ -10,7 +10,6 @@
  *
  * @author Ousseynou Diop
  * @bug Fixed crash on startup when loading users.csv (Issue #29)
- * @bug Fixed logic flaw where new password could be identical to the old password (Issue #40)
  *
  */
 public record UserAccount(String userName, String salt, String passwordHash, String secretQuestion, String secretAnswerHash) 
