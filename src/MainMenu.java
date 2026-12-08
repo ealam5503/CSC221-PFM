@@ -705,7 +705,9 @@ public class MainMenu {
      * their username, password, or security question
      *
      * @author Asher Malik
+     * @author Sam Strugger
      * @bug Updating user account information is not available (Issue #38)
+     * @bug Fixed account submenu capitalization (Issue #73)
      */
     public void updateAccountInfo(){
         if(accounts == null){
@@ -723,10 +725,10 @@ public class MainMenu {
             System.out.println("Update Account Information");
             System.out.println("--------------------------");
             System.out.println("1. Change username");
-            System.out.println("2. Change Password");
+            System.out.println("2. Change password");
             System.out.println("3. Change security question");
             System.out.println("4. Return to main menu");
-            System.out.print("Enter Your Selection: ");
+            System.out.print("Enter your selection: ");
 
 
             if (!scanner.hasNextLine()) {
@@ -813,52 +815,69 @@ public class MainMenu {
 
 
     /**
-     * Prompts for confirmation and a new security question and password, then
-     * dedicates to Accounts once security question updates are supported
+     * Verifies the current password, then lets the user select a preset or
+     * custom security question and enter an answer. Uses the same input and
+     * navigation helpers as registration; blank input opens the options.
      *
      * @author Asher Malik
+     * @author Sam Strugger
+     * @bug Added password verification, question choices, cancellation and retries (Issue #73)
      */
     public void changeSecretQuestion(){
-        System.out.print("Current Password: ");
-        if(!scanner.hasNextLine()){
+        if (!accounts.isSignedIn()){
+            System.err.println("Sign in before changing your security question.");
             return;
         }
 
-        String currentPassword = scanner.nextLine();
+        String currentPassword = null;
+        String newQuestion = null;
+        int step = 0;
 
-        System.out.print("New security question: ");
-        if(!scanner.hasNextLine()){
-            return;
-        }
-
-        String newQuestion = scanner.nextLine().trim();
-        if(!Validation.inputValidate(newQuestion, Validation.InputType.TEXT, 0, 0)){
-            System.err.println("Enter 1 to 100 characters without commas or double quotes.");
-            return;
-        }
-
-
-        System.out.print("New security answer: ");
-        if(!scanner.hasNextLine()){
-            return;
-        }
-
-        String newAnswer = scanner.nextLine().trim();
-        if(!Validation.inputValidate(newAnswer, Validation.InputType.TEXT, 0,0 )){
-            System.err.println("Enter 1 to 100 characters without commas or double quotes.");
-            return;
-        }
-
-        try{
-            if(accounts.changeSecretQuestion(currentPassword, newQuestion, newAnswer)){
-                System.out.println("Security question updated successfully.");
-            }else{
-                System.err.println("Current password was incorrect.");
+        while (true){
+            Main.StepResult result;
+            switch (step){
+                case 0:
+                    result = Main.readStep(scanner, "Current password", Validation.InputType.PASSWORD, "Incorrect password. Please try again.", false);
+                    break;
+                case 1:
+                    result = Main.chooseSecretQuestion(scanner);
+                    break;
+                default:
+                    result = Main.readStep(scanner, "New security answer", Validation.InputType.TEXT, "Enter 1 to 100 characters without commas or double quotes.", true);
+                    break;
             }
-        }catch (UncheckedIOException e){
-            System.err.println("Could not save updated account information: " + e.getMessage());
-        }
 
+            if (result.action() == Main.Action.EXIT || result.action() == Main.Action.MENU) return;
+            if (result.action() == Main.Action.BACK){
+                step--;
+                continue;
+            }
+
+            switch (step){
+                case 0:
+                    if (!accounts.signIn(accounts.getCurrentUserName(), result.value())){
+                        System.err.println("The current password was incorrect. Please try again.");
+                        continue;
+                    }
+                    currentPassword = result.value();
+                    break;
+                case 1:
+                    newQuestion = result.value();
+                    break;
+                default:
+                    try{
+                        if (accounts.changeSecretQuestion(currentPassword, newQuestion, result.value())){
+                            System.out.println("Security question updated successfully.");
+                        } else {
+                            System.err.println("The security question was not changed.");
+                        }
+                    }catch (UncheckedIOException e){
+                        System.err.println("Could not save updated account information: " + e.getMessage());
+                    }
+                    return;
+            }
+            step++;
+        }
     }
 
 

@@ -21,7 +21,7 @@ public class Main {
     private static final String USERNAME_ERROR = "Use 3 to 20 letters, digits, or underscores, starting with a letter. Spaces are not allowed.";
 
     /**
-     * Preset secret questions offered during account creation.
+     * Preset secret questions offered during account creation and updates.
      * Entries must not contain commas or double quotes, matching the rules for custom questions.
      */
     private static final String[] SECRET_QUESTIONS = {
@@ -42,7 +42,7 @@ public class Main {
     private static final String TEXT_ERROR = "Enter 1 to 100 characters without commas or double quotes.";
 
     /** What the user chose to do at a step. */
-    private enum Action {
+    enum Action {
         /** The user entered a valid value. */
         VALUE,
         /** The user chose to go back to the previous step. */
@@ -60,7 +60,7 @@ public class Main {
      * @param action what the user chose to do
      * @param value the entered value when action is VALUE, otherwise null
      */
-    private record StepResult(Action action, String value) {
+    record StepResult(Action action, String value) {
         /**
          * Creates a result holding an entered value.
          *
@@ -437,7 +437,7 @@ public class Main {
      * @return the chosen or custom question, or the navigation choice made instead
      * @author Emmay Alam
      */
-    private static StepResult chooseSecretQuestion(Scanner scanner) {
+    static StepResult chooseSecretQuestion(Scanner scanner) {
         int customOption = SECRET_QUESTIONS.length + 1;
 
         while (true) {
@@ -494,7 +494,7 @@ public class Main {
      * @return the entered value, or the navigation choice made instead
      * @author Emmay Alam
      */
-    private static StepResult readStep(Scanner scanner, String prompt, Validation.InputType type, String errorMessage, boolean canGoBack) {
+    static StepResult readStep(Scanner scanner, String prompt, Validation.InputType type, String errorMessage, boolean canGoBack) {
         while (true) {
             System.out.print(prompt + OPTIONS_HINT);
             if (!scanner.hasNextLine()) {
@@ -523,7 +523,7 @@ public class Main {
 
     /**
      * Shows the navigation options after a blank entry: continue with the
-     * current step, return to the main menu, or go back a step.
+     * current step, return to the menu, or go back a step.
      *
      * @param scanner the shared console scanner
      * @param canGoBack whether "Go back a step" is offered
@@ -536,7 +536,7 @@ public class Main {
         while (true) {
             System.out.println();
             System.out.println("1. Continue");
-            System.out.println("2. Return to the main menu");
+            System.out.println("2. Return to menu");
             if (canGoBack) {
                 System.out.println("3. Go back a step");
             }
