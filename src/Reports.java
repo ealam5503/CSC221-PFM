@@ -17,6 +17,7 @@ import java.util.Locale;
 public class Reports {
 
     private ArrayList<Transaction> transactions;
+    private int reportYear = Calendar.getInstance().get(Calendar.YEAR);
     
     // Official project categories from Category.java
     private final String[] incomeCategories = {
@@ -50,19 +51,18 @@ public class Reports {
      * 
      * @author Mohammad Forazi
      */
-   public void generateAnnualReport() {
-    printConsoleReport(Calendar.getInstance().get(Calendar.YEAR));
-}
+    public void generateAnnualReport() {
+        printConsoleReport();
+    }
 
-    /**
-     * Exports the annual financial report to a CSV file for spreadsheet manipulation.
-     * The report is always written to {@code annual_report.csv} in the folder the
-     * program is run from, replacing any earlier export. Errors are printed to the
-     * console instead of being thrown.
-     * 
-     * @author Colin Russell
-     */
-    public void exportReportToCSV(int year) {
+/**
+ * Exports the annual financial report to a CSV file for spreadsheet manipulation.
+ * The filename includes the current report year to prevent previous exports
+ * from being overwritten. Errors are printed to the console instead of being thrown.
+ *
+ * @author Colin Russell
+ */
+    public void exportReportToCSV() {
         String[] months = { 
             "January", "February", "March", "April",
             "May", "June", "July", "August",
@@ -78,7 +78,7 @@ public class Reports {
         String[] parts = t.date().split("/");
         int transactionYear = Integer.parseInt(parts[2]);
 
-        if (transactionYear != year) {
+        if (transactionYear != reportYear) {
             continue;
         }
 
@@ -96,12 +96,13 @@ public class Reports {
         } 
         
         // Calculate category totals
-        calculateCategoryTotals(year);
+        calculateCategoryTotals();
 
         double totalIncome = 0;
         double totalExpenses = 0;
 
-try (PrintWriter writer = new PrintWriter(new FileWriter("annual_report_" + year + ".csv"))) {
+    String fileName = "annual_report_" + reportYear + "_" + System.currentTimeMillis() + ".csv";
+    try (PrintWriter writer = new PrintWriter(new FileWriter(fileName))) {
             // Monthly summary
             writer.println("Month,Income,Expenses,Balance");
 
@@ -158,7 +159,7 @@ try (PrintWriter writer = new PrintWriter(new FileWriter("annual_report_" + year
                 writer.println("Status,Balanced");
             }
 
-        System.out.println("Annual report exported to annual_report_" + year + ".csv");
+        System.out.println("Annual report exported to " + fileName);
         }
         catch (IOException e) {
             System.out.println("Error exporting report: " + e.getMessage());
@@ -173,7 +174,7 @@ try (PrintWriter writer = new PrintWriter(new FileWriter("annual_report_" + year
      * 
      * @author Marlin Canelo
      */
-    public void calculateCategoryTotals(int year) {
+    public void calculateCategoryTotals() {
         // Reset income totals
         for (int i = 0; i < incomeTotals.length; i++) {
             incomeTotals[i] = 0;
@@ -191,7 +192,7 @@ try (PrintWriter writer = new PrintWriter(new FileWriter("annual_report_" + year
             String[] parts = t.date().split("/");
             int transactionYear = Integer.parseInt(parts[2]);
 
-            if (transactionYear != year) {
+            if (transactionYear != reportYear) {
                 continue;
             }
 
@@ -236,7 +237,7 @@ try (PrintWriter writer = new PrintWriter(new FileWriter("annual_report_" + year
  *
  * @author Shuvo Barmon
  */
-public void printConsoleReport(int year) {
+public void printConsoleReport() {
 
     String[] months = {
         "January", "February", "March", "April",
@@ -256,7 +257,7 @@ for (int i = 0; i < transactions.size(); i++) {
     String[] parts = t.date().split("/");
     int transactionYear = Integer.parseInt(parts[2]);
 
-    if (transactionYear != year) {
+    if (transactionYear != reportYear) {
         continue;
     }
 
@@ -276,7 +277,7 @@ for (int i = 0; i < transactions.size(); i++) {
 }
 
     // Calculate category totals
-    calculateCategoryTotals(year);
+    calculateCategoryTotals();
 
     double totalIncome = 0;
     double totalExpenses = 0;
