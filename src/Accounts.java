@@ -26,7 +26,6 @@ import java.nio.file.Paths;
  * @author Michael Lee
  * @author Wasif Ahmed
  * @bug Fixed crash on startup when users.csv exists (Issue #29)
- * @bug Fixed logic flaw where new password could be identical to the old password (Issue #40)
  */
 
 public class Accounts {
@@ -248,7 +247,7 @@ public class Accounts {
      * @author Ousseynou Diop
      * @author Michael Lee
      * @author Wasif Ahmed
-     * @bug 40 New password could be identical to the old password. Fixed by Ousseynou Diop.
+     * @bug New password during reset could be identical to the old password. Fixed by Ousseynou Diop (Issue #40)
      */
     public AccountOperationResult changePassword(String currentPassword, String newPassword) 
     {
@@ -282,7 +281,7 @@ public class Accounts {
      * @author Ousseynou Diop
      * @author Michael Lee
      * @author Wasif Ahmed
-     * @bug 40 New password during reset could be identical to the old password. Fixed by Ousseynou Diop.
+     * @bug New password during reset could be identical to the old password. Fixed by Ousseynou Diop (Issue #40)
      */
     public AccountOperationResult changePassword(String userName, String secretAnswer, String newPassword) 
     {
