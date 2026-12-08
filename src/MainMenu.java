@@ -159,6 +159,7 @@ public class MainMenu {
      * lets the user skip invalid records or cancel the upload.
      * @throws InvalidPathException if the entered file path is syntactically invalid
      * @author Sam Strugger
+     * @bug Fixed singular/plural record wording in upload feedback (Issue #69)
      */
     public void uploadAnnualData(){
 
@@ -260,7 +261,7 @@ public class MainMenu {
                 transactions.add(new Transaction(fields[0], category, amount));
             }
 
-            System.out.println("Found " + transactions.size() + " valid records and " + issues.size() + " invalid records.");
+            System.out.println("Found " + transactions.size() + " valid " + (transactions.size() == 1 ? "record" : "records") + " and " + issues.size() + " invalid " + (issues.size() == 1 ? "record" : "records") + ".");
             boolean hasIssues = Validation.reportIssues(issues);
 
             if (transactions.isEmpty()){
@@ -307,7 +308,7 @@ public class MainMenu {
                 budgetYears.add(year);
             }
 
-            System.out.println("Saved " + transactions.size() + " records for " + year + ".");
+            System.out.println("Saved " + transactions.size() + " " + (transactions.size() == 1 ? "record" : "records") + " for " + year + ".");
 
         } catch (InvalidPathException e) {
             System.err.println("Invalid file path: " + e.getMessage());
