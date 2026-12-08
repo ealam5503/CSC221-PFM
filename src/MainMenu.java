@@ -226,6 +226,9 @@ public class MainMenu {
                     continue;
                 }
 
+                String[] dateParts = fields[0].split("/");
+                fields[0] = String.format("%02d/%02d/%s", Integer.parseInt(dateParts[0]), Integer.parseInt(dateParts[1]), dateParts[2]);
+
                 if (!Validation.amountValidate(fields[2])){
                     issues.add("Line " + lineNumber + ": Amount must be a whole-dollar integer.");
                     continue;
@@ -247,7 +250,7 @@ public class MainMenu {
                 }
 
                 // Only a valid record can establish the budget year
-                int recordYear = Integer.parseInt(fields[0].substring(6));
+                int recordYear = Integer.parseInt(dateParts[2]);
                 if (year != -1 && recordYear != year){
                     issues.add("Line " + lineNumber + ": All records must be from " + year + ".");
                     continue;
