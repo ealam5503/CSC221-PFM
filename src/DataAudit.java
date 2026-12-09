@@ -138,6 +138,8 @@ public class DataAudit {
 	 * expense entries are compared only against their own category. Flagged
 	 * transactions returned as a list of {@link AuditFinding}.
 	 *
+	 * @bug Shortened and clarified the reason text for each finding (Issue #53)
+	 * @bug Rounded median to whole dollars in anomaly reason text (Issue #68)
 	 * @param entries the transactions to check
 	 * @throws IllegalArgumentException if {@code entries} is null
 	 * @return list of findings, one entry per anomalous transaction
@@ -266,6 +268,7 @@ public class DataAudit {
 	 * display. Findings should be grouped sensibly (for example income and
 	 * expense), and an empty list should produce a clear "no issues found" message.
 	 *
+	 * @bug Column width now sizes to the longest entry instead of a fixed width (Issue #53)
 	 * @param findings the combined results of {@link #findDuplicates(List)} and
 	 *                 {@link #findAnomalies(List)}; must not be null
 	 * @throws IllegalArgumentException if {@code findings} is null
