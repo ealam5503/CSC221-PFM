@@ -181,7 +181,7 @@ public class Main {
      * @return false if console input ended, true otherwise
      * @author Emmay Alam
      * @author Asher Malik
-     * @bug Inputting incorrect username/password during sign-in is unnecessarily blocked by validation (#47)
+     * @bug Inputting incorrect username/password during sign-in is unnecessarily blocked by validation (Issue #47)
      */
     private static boolean signIn(Scanner scanner, Accounts accounts) {
         String userName = null;
