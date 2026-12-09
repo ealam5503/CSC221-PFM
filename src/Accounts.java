@@ -26,6 +26,7 @@ import java.nio.file.Paths;
  * @author Michael Lee
  * @author Wasif Ahmed
  * @bug Fixed crash on startup when users.csv exists (Issue #29)
+ * @bug Fixed bug where updating user account information was not available due to CRUD methods that were not implemented in the Accounts class (Issue #38)
  */
 
 public class Accounts {
