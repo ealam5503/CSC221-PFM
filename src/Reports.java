@@ -59,6 +59,7 @@ public class Reports {
  * Exports the annual financial report to a CSV file for spreadsheet manipulation.
  * The filename includes the current report year to prevent previous exports
  * from being overwritten. Errors are printed to the console instead of being thrown.
+ * @bug Concatenated year and system time to end of exported .csv file name to avoid overwriting exports (Issue #65)
  *
  * @author Colin Russell
  */
