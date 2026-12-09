@@ -2,6 +2,7 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Locale;
 
 /**
@@ -16,6 +17,7 @@ import java.util.Locale;
 public class Reports {
 
     private ArrayList<Transaction> transactions;
+    private int reportYear = Calendar.getInstance().get(Calendar.YEAR);
     
     // Official project categories from Category.java
     private final String[] incomeCategories = {
@@ -53,14 +55,14 @@ public class Reports {
         printConsoleReport();
     }
 
-    /**
-     * Exports the annual financial report to a CSV file for spreadsheet manipulation.
-     * The report is always written to {@code annual_report.csv} in the folder the
-     * program is run from, replacing any earlier export. Errors are printed to the
-     * console instead of being thrown.
-     * 
-     * @author Colin Russell
-     */
+/**
+ * Exports the annual financial report to a CSV file for spreadsheet manipulation.
+ * The filename includes the current report year to prevent previous exports
+ * from being overwritten. Errors are printed to the console instead of being thrown.
+ * @bug Concatenated year and system time to end of exported .csv file name to avoid overwriting exports (Issue #65)
+ *
+ * @author Colin Russell
+ */
     public void exportReportToCSV() {
         String[] months = { 
             "January", "February", "March", "April",
@@ -72,10 +74,17 @@ public class Reports {
 
         // Calculate monthly income and expenses using record accessors
         for (int i = 0; i < transactions.size(); i++) {
-            Transaction t = transactions.get(i);
+        Transaction t = transactions.get(i);
 
-            int index = extractMonth(t.date()) - 1;
-            double amount = t.amount();
+        String[] parts = t.date().split("/");
+        int transactionYear = Integer.parseInt(parts[2]);
+
+        if (transactionYear != reportYear) {
+            continue;
+        }
+
+        int index = extractMonth(t.date()) - 1;
+        double amount = t.amount();
 
             if (index < 0 || index >= 12) {
                 continue;
@@ -93,7 +102,8 @@ public class Reports {
         double totalIncome = 0;
         double totalExpenses = 0;
 
-        try (PrintWriter writer = new PrintWriter(new FileWriter("annual_report.csv"))) {
+    String fileName = "annual_report_" + reportYear + "_" + System.currentTimeMillis() + ".csv";
+    try (PrintWriter writer = new PrintWriter(new FileWriter(fileName))) {
             // Monthly summary
             writer.println("Month,Income,Expenses,Balance");
 
@@ -150,7 +160,7 @@ public class Reports {
                 writer.println("Status,Balanced");
             }
 
-            System.out.println("Annual report exported to annual_report.csv");
+        System.out.println("Annual report exported to " + fileName);
         }
         catch (IOException e) {
             System.out.println("Error exporting report: " + e.getMessage());
@@ -179,6 +189,13 @@ public class Reports {
         // Go through all user transactions using record accessors
         for (int i = 0; i < transactions.size(); i++) {
             Transaction t = transactions.get(i);
+
+            String[] parts = t.date().split("/");
+            int transactionYear = Integer.parseInt(parts[2]);
+
+            if (transactionYear != reportYear) {
+                continue;
+            }
 
             Object catObj = t.category();
             String category = (catObj != null) ? catObj.toString() : "EXPENSE_OTHER";
@@ -220,6 +237,7 @@ public class Reports {
  * each month, totals by category, and the yearly surplus or deficit.
  *
  * @author Shuvo Barmon
+ * @bug Reworked annual report formatting and display (Issue #35)
  */
 public void printConsoleReport() {
 
@@ -233,24 +251,32 @@ public void printConsoleReport() {
     double[] monthlyExpenses = new double[12];
 
     // Get monthly income and expenses
-    for (int i = 0; i < transactions.size(); i++) {
+// Get monthly income and expenses
+for (int i = 0; i < transactions.size(); i++) {
 
-        Transaction t = transactions.get(i);
+    Transaction t = transactions.get(i);
 
-        int month = extractMonth(t.date());
-        double amount = t.amount();
-        int index = month - 1;
+    String[] parts = t.date().split("/");
+    int transactionYear = Integer.parseInt(parts[2]);
 
-        if (index < 0 || index >= 12) {
-            continue;
-        }
-
-        if (amount > 0) {
-            monthlyIncome[index] += amount;
-        } else if (amount < 0) {
-            monthlyExpenses[index] -= amount;
-        }
+    if (transactionYear != reportYear) {
+        continue;
     }
+
+    int month = extractMonth(t.date());
+    double amount = t.amount();
+    int index = month - 1;
+
+    if (index < 0 || index >= 12) {
+        continue;
+    }
+
+    if (amount > 0) {
+        monthlyIncome[index] += amount;
+    } else if (amount < 0) {
+        monthlyExpenses[index] -= amount;
+    }
+}
 
     // Calculate category totals
     calculateCategoryTotals();
