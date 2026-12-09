@@ -25,7 +25,7 @@ public class Validation {
      *         is incorrect or dates have different years
      * @bug regex was too strict and rejected valid dates from early in the year 
      *     without a "0" in front such as "6/19/2023";
-     *     regex criteria broadend to include these kinds of dates (Issue #64)
+     *     regex criteria broadened to include these kinds of dates (Issue #64)
      * @author Eliott Edeki
      */
     
