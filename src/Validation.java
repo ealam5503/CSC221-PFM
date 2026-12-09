@@ -23,8 +23,8 @@ public class Validation {
      * @param dateStr date read from CSV file
      * @return true if date is valid, false if format of date
      *         is incorrect or dates have different years
-     * @bug 61 regex was too strict and rejected valid dates from early in the year
-     *     without a "0" in front such as "6/19/2023"; 
+     * @bug regex was too strict and rejected valid dates from early in the year 
+     *     without a "0" in front such as "6/19/2023" (Issue #64)
      *     regex criteria broadend to include these kinds of dates
      * @author Eliott Edeki
      */
@@ -182,13 +182,13 @@ public static boolean headerValidate(String header, int headercount) {
      * @param lines row entries from the CSV file
      * @param filename name of the CSV file
      * @return true if file is valid, false otherwise
-     * @bug 70 valid duplicate dates are treated as from
+     * @bug valid duplicate dates are treated as from 
      *    different years since one has a leading zero
      *    and one doesn't; replace substring(6) with 
-     *    split("/") to reliably isolate year from string
-     * @bug 61 change of category name caused parser to
+     *    split("/") to reliably isolate year from string (Issue #70)
+     * @bug  change of category name caused parser to
      *    shift columns resulting in "invalid date errors";
-     *    parse with split("/") to reliably isolate year from string
+     *    parse with split("/") to reliably isolate year from string (Issue #61)
      * @author Amina Zaman
      */
 public static boolean fileValidate(List<String> lines, String filename) {
@@ -387,9 +387,9 @@ public static boolean fileValidate(List<String> lines, String filename) {
      * @return a short reason such as "length too short", or null if
      *         the entry is valid
      * @throws IllegalArgumentException if type is not USERNAME or PASSWORD
-     * @bug 47 Sign-in showed account-creation prompts instead of a
+     * @bug Sign-in showed account-creation prompts instead of a
      *      standard "Incorrect username/password" message; this
-     *      method supplies the reason shown in parentheses.
+     *      method supplies the reason shown in parentheses (Issue #47)
      * @author Yugin Belbase
      */
     public static String rejectionReason(String input, InputType type) {
