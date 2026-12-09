@@ -12,8 +12,6 @@ import java.util.Scanner;
  *
  * @author Sam Strugger
  * @bug Fixed missing exit options in submenus (Issue #32)
- * @bug Fixed UX punctuation inconsistencies in the main menu (Issue #34)
- * @bug Fixed UX misaligned options in the category exclusion sub-menu (Issue #36)
  */
 public class MainMenu {
     private final Scanner scanner;
@@ -50,7 +48,7 @@ public class MainMenu {
         System.out.println("3. Generate annual report");
         System.out.println("4. Audit annual data");
         System.out.println("5. Sign out");
-        System.out.println("6. Change password");
+        System.out.println("6. Update account information");
         System.out.println("7. Delete account");
         System.out.println();
         System.out.print("Enter your selection: ");
@@ -96,7 +94,7 @@ public class MainMenu {
                     signOut();
                     return;
                 case 6:
-                    changePassword();
+                    updateAccountInfo();
                     return;
                 case 7:
                     deleteUser();
@@ -159,6 +157,7 @@ public class MainMenu {
      * lets the user skip invalid records or cancel the upload.
      * @throws InvalidPathException if the entered file path is syntactically invalid
      * @author Sam Strugger
+     * @bug Fixed singular/plural record wording in upload feedback (Issue #69)
      */
     public void uploadAnnualData(){
 
@@ -226,6 +225,9 @@ public class MainMenu {
                     continue;
                 }
 
+                String[] dateParts = fields[0].split("/");
+                fields[0] = String.format("%02d/%02d/%s", Integer.parseInt(dateParts[0]), Integer.parseInt(dateParts[1]), dateParts[2]);
+
                 if (!Validation.amountValidate(fields[2])){
                     issues.add("Line " + lineNumber + ": Amount must be a whole-dollar integer.");
                     continue;
@@ -247,7 +249,7 @@ public class MainMenu {
                 }
 
                 // Only a valid record can establish the budget year
-                int recordYear = Integer.parseInt(fields[0].substring(6));
+                int recordYear = Integer.parseInt(dateParts[2]);
                 if (year != -1 && recordYear != year){
                     issues.add("Line " + lineNumber + ": All records must be from " + year + ".");
                     continue;
@@ -257,7 +259,7 @@ public class MainMenu {
                 transactions.add(new Transaction(fields[0], category, amount));
             }
 
-            System.out.println("Found " + transactions.size() + " valid records and " + issues.size() + " invalid records.");
+            System.out.println("Found " + transactions.size() + " valid " + (transactions.size() == 1 ? "record" : "records") + " and " + issues.size() + " invalid " + (issues.size() == 1 ? "record" : "records") + ".");
             boolean hasIssues = Validation.reportIssues(issues);
 
             if (transactions.isEmpty()){
@@ -304,7 +306,7 @@ public class MainMenu {
                 budgetYears.add(year);
             }
 
-            System.out.println("Saved " + transactions.size() + " records for " + year + ".");
+            System.out.println("Saved " + transactions.size() + " " + (transactions.size() == 1 ? "record" : "records") + " for " + year + ".");
 
         } catch (InvalidPathException e) {
             System.err.println("Invalid file path: " + e.getMessage());
@@ -424,8 +426,7 @@ public class MainMenu {
      * @throws IllegalStateException if year selection cannot be completed
      * @author Sam Strugger
      * @author Asher Malik
-     * @bug #34 For the sake of consistency, the period after option 1 should be removed and a colon should be added after "Enter your choice (1 or 2)".
-     */
+     * @bug Fixed UX punctuation inconsistencies in the main menu (Issue #34)     */
     public void generateAnnualReport() {
         if (storage == null) {
             System.err.println("Budget storage is not connected yet.");
@@ -494,8 +495,8 @@ public class MainMenu {
      * @author Emmay Alam
      * @author Sam Strugger
      * @author Asher Malik
-     * @bug #36 Category presented in "Exclude category" sub menu are off by one character space starting at option 10
-     * @bug #37 Although not critical, it would be beneficial to shrink the option menu when excluding a category.
+     * @bug Category presented in "Exclude category" sub menu are off by one character space starting at option 10 (Issue #36)
+     * @bug Although not critical, it would be beneficial to shrink the option menu when excluding a category (Issue #37)
      */
     public void auditAnnualData() {
         if (storage == null) {
@@ -695,6 +696,189 @@ public class MainMenu {
         }
     }
 
+
+    /**
+     * Displays the accounts submenu so the signed-in user can update
+     * their username, password, or security question
+     *
+     * @author Asher Malik
+     * @author Sam Strugger
+     * @bug Updating user account information is not available (Issue #38)
+     * @bug Fixed account submenu capitalization (Issue #73)
+     */
+    public void updateAccountInfo(){
+        if(accounts == null){
+            System.err.println("Accounts module is not connected yet");
+            return;
+        }
+
+        if(!accounts.isSignedIn()){
+            System.err.println("No user is currently signed in");
+            return;
+        }
+
+        while(true) {
+            System.out.println();
+            System.out.println("Update Account Information");
+            System.out.println("--------------------------");
+            System.out.println("1. Change username");
+            System.out.println("2. Change password");
+            System.out.println("3. Change security question");
+            System.out.println("4. Return to main menu");
+            System.out.print("Enter your selection: ");
+
+
+            if (!scanner.hasNextLine()) {
+                return;
+            }
+
+            String input = scanner.nextLine().trim();
+            if (!Validation.inputValidate(input, Validation.InputType.MENU_CHOICE, 1, 4)) {
+                System.err.println("Please enter a number between 1 and 4");
+                continue;
+            }
+
+            int selection = Integer.parseInt(input);
+
+            switch(selection){
+                case 1:
+                    changeUsername();
+                    break;
+                case 2:
+                    changePassword();
+                    break;
+                case 3:
+                    changeSecretQuestion();
+                    break;
+                case 4:
+                    return;
+            }
+
+        }
+    }
+
+    /**
+     * Prompts for confirmation and a new username, then dedicates to
+     * accounts once updates are supported by Accounts module
+     *
+     * @author Asher Malik
+     */
+
+    public void changeUsername(){
+        if (!accounts.isSignedIn()){
+            System.err.println("Sign in before changing your username.");
+            return;
+        }
+
+        System.out.print("Current password (leave blank to cancel): ");
+        if (!scanner.hasNextLine()) return;
+
+        String currentPassword = scanner.nextLine();
+        if (currentPassword.isEmpty()) return;
+
+        System.out.println("New username must be 3 to 20 letters, digits, or underscores, starting with a letter.");
+
+        while (true){
+            System.out.print("New username (leave blank to cancel): ");
+            if (!scanner.hasNextLine()) return;
+
+            String newUserName = scanner.nextLine().trim();
+            if (newUserName.isEmpty()) return;
+
+            String reason = Validation.rejectionReason(newUserName, Validation.InputType.USERNAME);
+            if(reason != null){
+                System.err.println("Invalid username (" + reason + ")");
+                continue;
+            }
+
+            try {
+                Accounts.AccountOperationResult result = accounts.changeUsername(currentPassword, newUserName);
+                if (result == Accounts.AccountOperationResult.SUCCESS){
+                    System.out.println("Your username has been changed.");
+                } else if (result == Accounts.AccountOperationResult.WRONG_PASSWORD){
+                    System.err.println("The current password was incorrect. Your username has not been changed.");
+                } else if (result == Accounts.AccountOperationResult.SAME_AS_OLD_USERNAME){
+                    System.err.println("Choose a username different from your current username.");
+                    continue;
+                } else {
+                    System.err.println("Sign in before changing your username.");
+                }
+            } catch (UncheckedIOException e) {
+                System.err.println("Could not save the username change: " + e.getMessage());
+            }
+            return;
+        }
+    }
+
+
+    /**
+     * Verifies the current password, then lets the user select a preset or
+     * custom security question and enter an answer. Uses the same input and
+     * navigation helpers as registration; blank input opens the options.
+     *
+     * @author Asher Malik
+     * @author Sam Strugger
+     * @bug Added password verification, question choices, cancellation and retries (Issue #73)
+     */
+    public void changeSecretQuestion(){
+        if (!accounts.isSignedIn()){
+            System.err.println("Sign in before changing your security question.");
+            return;
+        }
+
+        String currentPassword = null;
+        String newQuestion = null;
+        int step = 0;
+
+        while (true){
+            Main.StepResult result;
+            switch (step){
+                case 0:
+                    result = Main.readStep(scanner, "Current password", Validation.InputType.PASSWORD, "Incorrect password. Please try again.", false);
+                    break;
+                case 1:
+                    result = Main.chooseSecretQuestion(scanner);
+                    break;
+                default:
+                    result = Main.readStep(scanner, "New security answer", Validation.InputType.TEXT, "Enter 1 to 100 characters without commas or double quotes.", true);
+                    break;
+            }
+
+            if (result.action() == Main.Action.EXIT || result.action() == Main.Action.MENU) return;
+            if (result.action() == Main.Action.BACK){
+                step--;
+                continue;
+            }
+
+            switch (step){
+                case 0:
+                    if (!accounts.signIn(accounts.getCurrentUserName(), result.value())){
+                        System.err.println("The current password was incorrect. Please try again.");
+                        continue;
+                    }
+                    currentPassword = result.value();
+                    break;
+                case 1:
+                    newQuestion = result.value();
+                    break;
+                default:
+                    try{
+                        if (accounts.changeSecretQuestion(currentPassword, newQuestion, result.value())){
+                            System.out.println("Security question updated successfully.");
+                        } else {
+                            System.err.println("The security question was not changed.");
+                        }
+                    }catch (UncheckedIOException e){
+                        System.err.println("Could not save updated account information: " + e.getMessage());
+                    }
+                    return;
+            }
+            step++;
+        }
+    }
+
+
+
     /**
      * Prompts the signed-in user for their current password and a new password.
      * Blank input returns to the main menu without making a change.
@@ -729,12 +913,12 @@ public class MainMenu {
                 continue;
             }
             try {
-                Accounts.PasswordChangeResult result = accounts.changePassword(currentPassword, newPassword);
-                if (result == Accounts.PasswordChangeResult.SUCCESS){
+                Accounts.AccountOperationResult result = accounts.changePassword(currentPassword, newPassword);
+                if (result == Accounts.AccountOperationResult.SUCCESS){
                     System.out.println("Your password has been changed.");
-                } else if (result == Accounts.PasswordChangeResult.WRONG_PASSWORD){
+                } else if (result == Accounts.AccountOperationResult.WRONG_PASSWORD){
                     System.err.println("The current password was incorrect. Your password has not been changed.");
-                } else if (result == Accounts.PasswordChangeResult.SAME_AS_OLD_PASSWORD){
+                } else if (result == Accounts.AccountOperationResult.SAME_AS_OLD_PASSWORD){
                     System.err.println("Choose a password different from your current password.");
                     continue;
                 } else {

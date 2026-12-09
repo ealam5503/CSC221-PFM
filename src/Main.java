@@ -21,7 +21,7 @@ public class Main {
     private static final String USERNAME_ERROR = "Use 3 to 20 letters, digits, or underscores, starting with a letter. Spaces are not allowed.";
 
     /**
-     * Preset secret questions offered during account creation.
+     * Preset secret questions offered during account creation and updates.
      * Entries must not contain commas or double quotes, matching the rules for custom questions.
      */
     private static final String[] SECRET_QUESTIONS = {
@@ -42,7 +42,7 @@ public class Main {
     private static final String TEXT_ERROR = "Enter 1 to 100 characters without commas or double quotes.";
 
     /** What the user chose to do at a step. */
-    private enum Action {
+    enum Action {
         /** The user entered a valid value. */
         VALUE,
         /** The user chose to go back to the previous step. */
@@ -60,7 +60,7 @@ public class Main {
      * @param action what the user chose to do
      * @param value the entered value when action is VALUE, otherwise null
      */
-    private record StepResult(Action action, String value) {
+    record StepResult(Action action, String value) {
         /**
          * Creates a result holding an entered value.
          *
@@ -181,7 +181,7 @@ public class Main {
      * @return false if console input ended, true otherwise
      * @author Emmay Alam
      * @author Asher Malik
-     * @bug Inputting incorrect username/password during sign-in is unnecessarily blocked by validation (#47)
+     * @bug Inputting incorrect username/password during sign-in is unnecessarily blocked by validation (Issue #47)
      */
     private static boolean signIn(Scanner scanner, Accounts accounts) {
         String userName = null;
@@ -327,21 +327,21 @@ public class Main {
                     secretAnswer = result.value();
                     break;
                 default:
-                    Accounts.PasswordChangeResult passwordResult = accounts.changePassword(userName, secretAnswer, result.value());
-                    if (passwordResult == Accounts.PasswordChangeResult.SUCCESS){
+                    Accounts.AccountOperationResult passwordResult = accounts.changePassword(userName, secretAnswer, result.value());
+                    if (passwordResult == Accounts.AccountOperationResult.SUCCESS){
                         System.out.println("Password reset. You can now sign in.");
                         return true;
                     }
-                    if (passwordResult == Accounts.PasswordChangeResult.SAME_AS_OLD_PASSWORD){
+                    if (passwordResult == Accounts.AccountOperationResult.SAME_AS_OLD_PASSWORD){
                         System.err.println("Choose a password different from your current password.");
                         continue;
                     }
-                    if (passwordResult == Accounts.PasswordChangeResult.WRONG_SECRET_ANSWER){
+                    if (passwordResult == Accounts.AccountOperationResult.WRONG_SECRET_ANSWER){
                         System.err.println("The secret answer was incorrect. Please try again.");
                         step = 1;
                         continue;
                     }
-                    if (passwordResult == Accounts.PasswordChangeResult.USER_NOT_FOUND){
+                    if (passwordResult == Accounts.AccountOperationResult.USER_NOT_FOUND){
                         System.err.println("No account was found with that username. Please try again.");
                         step = 0;
                         continue;
@@ -437,7 +437,7 @@ public class Main {
      * @return the chosen or custom question, or the navigation choice made instead
      * @author Emmay Alam
      */
-    private static StepResult chooseSecretQuestion(Scanner scanner) {
+    static StepResult chooseSecretQuestion(Scanner scanner) {
         int customOption = SECRET_QUESTIONS.length + 1;
 
         while (true) {
@@ -494,7 +494,7 @@ public class Main {
      * @return the entered value, or the navigation choice made instead
      * @author Emmay Alam
      */
-    private static StepResult readStep(Scanner scanner, String prompt, Validation.InputType type, String errorMessage, boolean canGoBack) {
+    static StepResult readStep(Scanner scanner, String prompt, Validation.InputType type, String errorMessage, boolean canGoBack) {
         while (true) {
             System.out.print(prompt + OPTIONS_HINT);
             if (!scanner.hasNextLine()) {
@@ -523,7 +523,7 @@ public class Main {
 
     /**
      * Shows the navigation options after a blank entry: continue with the
-     * current step, return to the main menu, or go back a step.
+     * current step, return to the menu, or go back a step.
      *
      * @param scanner the shared console scanner
      * @param canGoBack whether "Go back a step" is offered
@@ -536,7 +536,7 @@ public class Main {
         while (true) {
             System.out.println();
             System.out.println("1. Continue");
-            System.out.println("2. Return to the main menu");
+            System.out.println("2. Return to menu");
             if (canGoBack) {
                 System.out.println("3. Go back a step");
             }
