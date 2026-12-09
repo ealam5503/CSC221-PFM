@@ -237,6 +237,7 @@ public class Reports {
  * each month, totals by category, and the yearly surplus or deficit.
  *
  * @author Shuvo Barmon
+ * @bug Reworked annual report formatting and display (Issue #35)
  */
 public void printConsoleReport() {
 
