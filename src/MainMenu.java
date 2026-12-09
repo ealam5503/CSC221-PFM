@@ -12,8 +12,6 @@ import java.util.Scanner;
  *
  * @author Sam Strugger
  * @bug Fixed missing exit options in submenus (Issue #32)
- * @bug Fixed UX punctuation inconsistencies in the main menu (Issue #34)
- * @bug Fixed UX misaligned options in the category exclusion sub-menu (Issue #36)
  */
 public class MainMenu {
     private final Scanner scanner;
@@ -428,8 +426,7 @@ public class MainMenu {
      * @throws IllegalStateException if year selection cannot be completed
      * @author Sam Strugger
      * @author Asher Malik
-     * @bug #34 For the sake of consistency, the period after option 1 should be removed and a colon should be added after "Enter your choice (1 or 2)".
-     */
+     * @bug Fixed UX punctuation inconsistencies in the main menu (Issue #34)     */
     public void generateAnnualReport() {
         if (storage == null) {
             System.err.println("Budget storage is not connected yet.");
@@ -498,8 +495,8 @@ public class MainMenu {
      * @author Emmay Alam
      * @author Sam Strugger
      * @author Asher Malik
-     * @bug #36 Category presented in "Exclude category" sub menu are off by one character space starting at option 10
-     * @bug #37 Although not critical, it would be beneficial to shrink the option menu when excluding a category.
+     * @bug Category presented in "Exclude category" sub menu are off by one character space starting at option 10 (Issue #36)
+     * @bug Although not critical, it would be beneficial to shrink the option menu when excluding a category (Issue #37)
      */
     public void auditAnnualData() {
         if (storage == null) {
