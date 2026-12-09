@@ -23,16 +23,19 @@ public class Validation {
      * @param dateStr date read from CSV file
      * @return true if date is valid, false if format of date
      *         is incorrect or dates have different years
+     * @bug regex was too strict and rejected valid dates from early in the year 
+     *     without a "0" in front such as "6/19/2023";
+     *     regex criteria broadened to include these kinds of dates (Issue #64)
      * @author Eliott Edeki
      */
     
     public static boolean dateValidate(String dateStr) {
-        if (dateStr == null) {
+       if (dateStr == null) {
             return false;
         }
 
-        // 1. Enforce strict MM/DD/YYYY format using regex
-        String regex = "^(0[1-9]|1[0-2])/([0-2][0-9]|3[0-1])/\\d{4}$";
+        // 1. Allow 1 or 2 digits for month (1-12) and day (1-31), and 4 digits for year
+        String regex = "^(0?[1-9]|1[0-2])/(0?[1-9]|[12][0-9]|3[01])/\\d{4}$";
         if (!dateStr.matches(regex)) {
             return false;
         }
@@ -73,8 +76,8 @@ public class Validation {
 
         // 4. Validate that the day fits within the month's maximum days
         return day <= maxDays;
-
     }
+
 
     /**
     * Categories allowed in CSV file.
@@ -179,6 +182,13 @@ public static boolean headerValidate(String header, int headercount) {
      * @param lines row entries from the CSV file
      * @param filename name of the CSV file
      * @return true if file is valid, false otherwise
+     * @bug valid duplicate dates are treated as from 
+     *    different years since one has a leading zero
+     *    and one doesn't; replace substring(6) with 
+     *    split("/") to reliably isolate year from string (Issue #70)
+     * @bug  change of category name caused parser to
+     *    shift columns resulting in "invalid date errors";
+     *    parse with split("/") to reliably isolate year from string (Issue #61)
      * @author Amina Zaman
      */
 public static boolean fileValidate(List<String> lines, String filename) {
@@ -208,10 +218,15 @@ public static boolean fileValidate(List<String> lines, String filename) {
     if (parts.length != 3) {
         return false;
     }
-        if (!dateValidate(parts[0])) {
-    return false;
+    if (!dateValidate(parts[0])) {
+        return false;
     }
-    String currentYear = parts[0].substring(6);
+        
+    String[] dateParts = parts[0].split("/");
+        if (dateParts.length != 3) {
+            return false;
+        }
+    String currentYear = dateParts[2];
 
     if (year == null) {
         year = currentYear;
@@ -300,6 +315,9 @@ public static boolean fileValidate(List<String> lines, String filename) {
      * @param minOption lowest valid menu number (MENU_CHOICE only; pass 0 for other types)
      * @param maxOption highest valid menu number (MENU_CHOICE only; pass 0 for other types)
      * @return true if the entry is valid, false otherwise
+     * @bug Spaces were allowed in username creation;
+     *      step 3 now also checks if the type is username then if it is, checks for
+     *      non-trailing spaces before trimming input. (Issue #39) 
      * @author Yugin Belbase
      */
     public static boolean inputValidate(String input, InputType type,
@@ -315,8 +333,20 @@ public static boolean fileValidate(List<String> lines, String filename) {
                     && !input.matches("(?s).*\\s.*");
         }
 
-        // Step 3: every other type ignores surrounding spaces; blank is invalid.
-        String value = input.trim();
+        // Step 3: usernames reject leading spaces and trim trailing spaces; 
+        // every other type except password ignores surrounding spaces; blank is invalid.
+        String value;
+        if (type == InputType.USERNAME) {
+            if (input.startsWith(" ")) {
+                return false;
+            }
+            value = input.replaceAll(" +$", "");
+            if (value.contains(" ")) {
+                return false;
+            }
+        } else {
+            value = input.trim();
+        }
         if (value.isEmpty()) {
             return false;
         }
@@ -372,9 +402,13 @@ public static boolean fileValidate(List<String> lines, String filename) {
      * @return a short reason such as "length too short", or null if
      *         the entry is valid
      * @throws IllegalArgumentException if type is not USERNAME or PASSWORD
-     * @bug 47 Sign-in showed account-creation prompts instead of a
+     * @bug Sign-in showed account-creation prompts instead of a
      *      standard "Incorrect username/password" message; this
-     *      method supplies the reason shown in parentheses.
+     *      method supplies the reason shown in parentheses (Issue #47)
+     * @bug Spaces were allowed in username creation;
+     *      step 3 now checks for non-trailing spaces and gets rid
+     *      of trailing spaces to enforce the exclusion of spaces in 
+     *      usernames. (Issue #39)
      * @author Yugin Belbase
      */
     public static String rejectionReason(String input, InputType type) {
@@ -402,19 +436,22 @@ public static boolean fileValidate(List<String> lines, String filename) {
             return null;
         }
 
-        // Step 3: usernames ignore surrounding spaces, like inputValidate().
-        String value = input.trim();
+        // Step 3: usernames reject leading spaces and trim trailing spaces.
+        if (input.startsWith(" ")) {
+            return "username begins with a space";
+        }
+        String value = input.replaceAll(" +$", "");
         if (value.isEmpty()) {
             return "no input";
+        }
+        if (value.contains(" ")) {
+            return "contains spaces";
         }
         if (value.length() < MIN_USERNAME_LENGTH) {
             return "length too short";
         }
         if (value.length() > MAX_USERNAME_LENGTH) {
             return "length too long";
-        }
-        if (value.matches("(?s).*\\s.*")) {
-            return "contains spaces";
         }
         if (!value.substring(0, 1).matches("[A-Za-z]")) {
             return "must start with a letter";
@@ -424,6 +461,7 @@ public static boolean fileValidate(List<String> lines, String filename) {
         }
         return null;
     }
+
 
     /**
      * Prints any CSV issues found and reports whether the file
