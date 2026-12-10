@@ -12,8 +12,9 @@ import java.util.Scanner;
  * Coordinates menu actions with the other teams' modules.
  *
  * @author Sam Strugger
+ * @author Emmay Alam
  * @bug Fixed missing exit options in submenus (Issue #32)
- * @bug Fixed saved budget data being left behind when a username changes (Issue #TBD)
+ * @bug Fixed saved budget data being left behind when a username changes (Issue #87)
  */
 public class MainMenu {
     private final Scanner scanner;
