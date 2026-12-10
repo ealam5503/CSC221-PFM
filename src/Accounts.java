@@ -3,6 +3,7 @@ import java.security.SecureRandom;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.Base64;
+import java.util.Locale;
 import java.nio.charset.StandardCharsets;
 import java.security.NoSuchAlgorithmException;
 import java.io.BufferedReader;
@@ -27,6 +28,7 @@ import java.nio.file.Paths;
  * @author Wasif Ahmed
  * @bug Fixed crash on startup when users.csv exists (Issue #29)
  * @bug Fixed bug where updating user account information was not available due to CRUD methods that were not implemented in the Accounts class (Issue #38)
+ * @bug Added a secret answer check for password reset (Issue #41)
  */
 
 public class Accounts {
@@ -38,7 +40,7 @@ public class Accounts {
      * @author Ousseynou Diop
      * @author Wasif Ahmed
      */
-    public enum AccountOperationResult 
+    public enum AccountOperationResult
     {
         /** The password was changed and saved. */
         SUCCESS,
@@ -57,7 +59,7 @@ public class Accounts {
         /** The new username does not follow the standard convention */
         INVALID_USERNAME,
         /** The new username is the same as the old one */
-        SAME_AS_OLD_USERNAME, 
+        SAME_AS_OLD_USERNAME,
         /** Another account already uses the username */
         USERNAME_TAKEN
     }
@@ -82,7 +84,7 @@ public class Accounts {
      * @author Ousseynou Diop
      * @author Michael Lee
      */
-    public Accounts(String usersFilePath) 
+    public Accounts(String usersFilePath)
     {
         this.usersFilePath = usersFilePath;
         this.users = new HashMap<>(); // Creates empty account collection for now
@@ -169,13 +171,13 @@ public class Accounts {
      * @author Wasif Ahmed
      * @author Michael Lee
      */
-    public boolean registerUser(String userName, String password, String secretQuestion, String secretAnswer) 
+    public boolean registerUser(String userName, String password, String secretQuestion, String secretAnswer)
     {
         if (userExists(userName)) return false;
 
-        String salt = generateSalt(); 
+        String salt = generateSalt();
         String passwordHash = hashPassword(password, salt);
-        String secretHash = hashPassword(secretAnswer.trim().toLowerCase(), salt);
+        String secretHash = hashPassword(normalizeSecretAnswer(secretAnswer), salt);
 
         UserAccount account = new UserAccount(userName, salt, passwordHash, secretQuestion, secretHash);
         users.put(userName, account);
@@ -198,7 +200,7 @@ public class Accounts {
 
     /**
      * Changes the username of the account, the user must type their password first
-     * 
+     *
      * @param currentPassword   the user's current password
      * @param newUserName       the new username
      * @return                  SUCCESS if the username was changed, otherwise the reason it failed:
@@ -222,11 +224,11 @@ public class Accounts {
         users.remove(previous.userName());
         users.put(updated.userName(), updated);
 
-        try 
+        try
         {
             saveUsers();
-        } 
-        catch (UncheckedIOException e) 
+        }
+        catch (UncheckedIOException e)
         {
             users.remove(updated.userName());
             users.put(previous.userName(), previous);
@@ -250,7 +252,7 @@ public class Accounts {
      * @author Wasif Ahmed
      * @bug New password during reset could be identical to the old password. Fixed by Ousseynou Diop (Issue #40)
      */
-    public AccountOperationResult changePassword(String currentPassword, String newPassword) 
+    public AccountOperationResult changePassword(String currentPassword, String newPassword)
     {
         if (currentUser == null) return AccountOperationResult.NOT_SIGNED_IN;
 
@@ -270,6 +272,27 @@ public class Accounts {
 
 
     /**
+     * Checks a secret answer for a user who forgot their password, without
+     * changing anything. Lets the reset process reject a wrong answer before
+     * asking for a new password.
+     *
+     * @param userName     the user name of the account
+     * @param secretAnswer the answer to the secret question
+     * @return             SUCCESS if the answer is correct, otherwise the reason it failed:
+     *                     USER_NOT_FOUND, DIFFERENT_USER_SIGNED_IN or WRONG_SECRET_ANSWER
+     * @author Emmay Alam
+     */
+    public AccountOperationResult checkSecretAnswer(String userName, String secretAnswer)
+    {
+        UserAccount account = users.get(userName);
+        if (account == null) return AccountOperationResult.USER_NOT_FOUND;
+        if (currentUser != null && !currentUser.userName().equals(userName)) return AccountOperationResult.DIFFERENT_USER_SIGNED_IN;
+        if (!secretAnswerMatches(account, secretAnswer)) return AccountOperationResult.WRONG_SECRET_ANSWER;
+
+        return AccountOperationResult.SUCCESS;
+    }
+
+    /**
      * Changes the password of a user who forgot it. The user must answer
      * their secret question correctly. The user does not need to be signed in.
      *
@@ -282,16 +305,15 @@ public class Accounts {
      * @author Ousseynou Diop
      * @author Michael Lee
      * @author Wasif Ahmed
+     * @author Emmay Alam
      * @bug New password during reset could be identical to the old password. Fixed by Ousseynou Diop (Issue #40)
      */
-    public AccountOperationResult changePassword(String userName, String secretAnswer, String newPassword) 
+    public AccountOperationResult changePassword(String userName, String secretAnswer, String newPassword)
     {
-        UserAccount unsignedAccount = users.get(userName);
-        if (unsignedAccount == null) return AccountOperationResult.USER_NOT_FOUND;
-        if (currentUser != null && !currentUser.userName().equals(userName)) return AccountOperationResult.DIFFERENT_USER_SIGNED_IN;
+        AccountOperationResult answerResult = checkSecretAnswer(userName, secretAnswer);
+        if (answerResult != AccountOperationResult.SUCCESS) return answerResult;
 
-        String currHash = hashPassword(secretAnswer.trim().toLowerCase(), unsignedAccount.salt());
-        if (!currHash.equals(unsignedAccount.secretAnswerHash())) return AccountOperationResult.WRONG_SECRET_ANSWER;
+        UserAccount unsignedAccount = users.get(userName);
 
         String newHash = hashPassword(newPassword, unsignedAccount.salt());
         if (newHash.equals(unsignedAccount.passwordHash())) return AccountOperationResult.SAME_AS_OLD_PASSWORD; // Bug #40: new password must be different
@@ -302,7 +324,7 @@ public class Accounts {
         if (currentUser != null) currentUser = updatedAccount;
 
         saveUsers();
-        return AccountOperationResult.SUCCESS;    
+        return AccountOperationResult.SUCCESS;
     }
 
     /**
@@ -317,27 +339,27 @@ public class Accounts {
      * @author Michael Lee
      * @author Wasif Ahmed
      */
-    public boolean changeSecretQuestion(String currentPassword, String newQuestion, String newAnswer) 
+    public boolean changeSecretQuestion(String currentPassword, String newQuestion, String newAnswer)
     {
         if (currentUser == null || currentPassword == null) return false;
         if (newQuestion == null || newQuestion.isBlank() || newAnswer == null || newAnswer.isBlank()) return false;
         if (newQuestion.contains("\n") || newQuestion.contains("\r") || newAnswer.contains("\n") || newAnswer.contains("\r")) return false;
 
         String enteredHash = hashPassword(currentPassword, currentUser.salt());
-        
+
         if (!enteredHash.equals(currentUser.passwordHash())) return false;
-        
-        String answerHash = hashPassword(newAnswer.trim().toLowerCase(), currentUser.salt());
-        
+
+        String answerHash = hashPassword(normalizeSecretAnswer(newAnswer), currentUser.salt());
+
         UserAccount previous = currentUser;
         UserAccount updated = new UserAccount(previous.userName(), previous.salt(), previous.passwordHash(), newQuestion, answerHash);
-        
+
         users.put(updated.userName(), updated);
-        try 
+        try
         {
             saveUsers();
-        } 
-        catch (UncheckedIOException e) 
+        }
+        catch (UncheckedIOException e)
         {
             users.put(previous.userName(), previous);
             throw e;
@@ -346,7 +368,7 @@ public class Accounts {
         currentUser = updated;
         return true;
     }
-    
+
     /**
      * Gets the secret question of an account, so it can be shown to a user
      * who forgot their password.
@@ -357,7 +379,7 @@ public class Accounts {
      * @author Michael Lee
      * @author Wasif Ahmed
      */
-    public String getSecretQuestion(String userName) 
+    public String getSecretQuestion(String userName)
     {
         UserAccount account = users.get(userName);
         if (account == null) return null;
@@ -375,7 +397,7 @@ public class Accounts {
      * @author Ousseynou Diop
      * @author Wasif Ahmed
      */
-    public boolean deleteUser(String password) 
+    public boolean deleteUser(String password)
     {
         if (currentUser == null) return false;
 
@@ -400,20 +422,50 @@ public class Accounts {
      * @author Ousseynou Diop
      * @author Wasif Ahmed
      */
-    public static String hashPassword(String plainText, String salt) 
+    public static String hashPassword(String plainText, String salt)
     {
-        try 
+        try
         {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             String combined = plainText + salt;
             byte[] hashBytes = digest.digest(combined.getBytes(StandardCharsets.UTF_8));
-        
+
             return Base64.getEncoder().encodeToString(hashBytes);
-        } 
+        }
         catch (NoSuchAlgorithmException e)
         {
             throw new IllegalStateException("Error: SHA-256 may not be available");
         }
+    }
+
+    /**
+     * Puts a secret answer into the form used for hashing: surrounding
+     * spaces removed and letters lowercased the same way on every computer,
+     * whatever its language setting.
+     *
+     * @param secretAnswer  the answer as typed by the user
+     * @return              the answer ready for hashing
+     * @author Emmay Alam
+     */
+    private static String normalizeSecretAnswer(String secretAnswer)
+    {
+        return secretAnswer.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /**
+     * Checks whether a typed secret answer matches the one saved for an account.
+     *
+     * @param account       the account to check against
+     * @param secretAnswer  the answer as typed by the user
+     * @return              true if the answer matches, false if it does not or is null
+     * @author Emmay Alam
+     */
+    private static boolean secretAnswerMatches(UserAccount account, String secretAnswer)
+    {
+        if (secretAnswer == null) return false;
+
+        String enteredHash = hashPassword(normalizeSecretAnswer(secretAnswer), account.salt());
+        return enteredHash.equals(account.secretAnswerHash());
     }
 
     /**
@@ -440,7 +492,7 @@ public class Accounts {
      * @author Ousseynou Diop
      * @author Wasif Ahmed
      */
-    private Map<String, UserAccount> loadUsers() 
+    private Map<String, UserAccount> loadUsers()
     {
         Map<String, UserAccount> loaded = new HashMap<>();
         Path path = Paths.get(usersFilePath);
@@ -457,8 +509,8 @@ public class Accounts {
                 loaded.put(account.userName(), account);
             }
 
-        } 
-        catch (IOException e) 
+        }
+        catch (IOException e)
         {
             throw new UncheckedIOException("Error: Could not read users file", e);
         }
@@ -473,7 +525,7 @@ public class Accounts {
      * @author Ousseynou Diop
      * @author Wasif Ahmed
      */
-    private void saveUsers() 
+    private void saveUsers()
     {
         try (BufferedWriter writer = Files.newBufferedWriter(Paths.get(usersFilePath)))
         {
@@ -483,8 +535,8 @@ public class Accounts {
                 writer.newLine();
             }
 
-        } 
-        catch (IOException e) 
+        }
+        catch (IOException e)
         {
             throw new UncheckedIOException("Error: Could not save users file", e);
         }
