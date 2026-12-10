@@ -2,7 +2,6 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Locale;
 
 /**
@@ -17,7 +16,7 @@ import java.util.Locale;
 public class Reports {
 
     private ArrayList<Transaction> transactions;
-    private int reportYear;
+    private final int reportYear;
     
     // Official project categories from Category.java
     private final String[] incomeCategories = {
