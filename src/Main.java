@@ -1,4 +1,5 @@
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Scanner;
 
@@ -13,10 +14,20 @@ import java.util.Scanner;
  * @bug Added options to go back a step or return to the main menu during account creation (Issue #32)
  * @bug Fixed delayed rejection of an incorrect secret answer during password reset (Issue #41)
  * @bug Added options to leave sign-in and password reset, and retry after a failed attempt (Issue #48)
+ * @bug Fixed saved budget data being left behind when a username changes (Issue #TBD)
  */
 public class Main {
+    /** Folder that holds every user's budget data, one subfolder per username. */
+    private static final String DATA_FOLDER = "data";
+
     /** Username requirements, shown before a new username is chosen. */
     private static final String USERNAME_REQUIREMENTS = "Usernames must be 3 to 20 letters, digits, or underscores, starting with a letter. Spaces are not allowed.";
+
+    /** Message shown when a chosen username belongs to another account. */
+    static final String USERNAME_TAKEN_ERROR = "That username is already taken.";
+
+    /** Message shown when a chosen username has saved data left over from an earlier account. */
+    static final String USERNAME_UNAVAILABLE_ERROR = "That username is not available.";
 
     /** Message shown when an entered username is rejected. */
     private static final String USERNAME_ERROR = "Use 3 to 20 letters, digits, or underscores, starting with a letter. Spaces are not allowed.";
@@ -172,8 +183,7 @@ public class Main {
                 }
 
                 if (accounts.isSignedIn()) {
-                    String dataDirectory = Path.of("data", accounts.getCurrentUserName()).toString();
-                    Storage storage = new Storage(dataDirectory);
+                    Storage storage = new Storage(dataDirectory(accounts.getCurrentUserName()).toString());
 
                     MainMenu menu = new MainMenu(scanner, accounts, storage);
 
@@ -185,6 +195,17 @@ public class Main {
         } catch (UncheckedIOException e) {
             System.err.println("Could not access the accounts file: " + e.getMessage());
         }
+    }
+
+    /**
+     * Gives the folder where a user's budget data is kept.
+     *
+     * @param userName the username whose folder is wanted
+     * @return the path of that user's data folder
+     * @author Emmay Alam
+     */
+    static Path dataDirectory(String userName) {
+        return Path.of(DATA_FOLDER, userName);
     }
 
     /**
@@ -388,6 +409,8 @@ public class Main {
     /**
      * Walks the user through creating an account one step at a time:
      * username, password, secret question, then secret answer.
+     * A username is refused if another account has it, or if saved budget
+     * data from an earlier account is still kept under that name.
      * A blank entry at any step opens the navigation options.
      *
      * @param scanner the shared console scanner
@@ -436,7 +459,11 @@ public class Main {
             switch (step) {
                 case 0:
                     if (accounts.userExists(result.value())) {
-                        System.err.println("That username is already taken.");
+                        System.err.println(USERNAME_TAKEN_ERROR);
+                        continue;
+                    }
+                    if (Files.exists(dataDirectory(result.value()))) {
+                        System.err.println(USERNAME_UNAVAILABLE_ERROR);
                         continue;
                     }
                     userName = result.value();
@@ -452,7 +479,7 @@ public class Main {
                         System.out.println("Account created. You can now sign in.");
                         return true;
                     }
-                    System.err.println("That username is already taken.");
+                    System.err.println(USERNAME_TAKEN_ERROR);
                     step = 0;
                     continue;
             }
