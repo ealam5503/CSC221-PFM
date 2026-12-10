@@ -14,7 +14,7 @@ import java.util.Scanner;
  * @bug Added options to go back a step or return to the main menu during account creation (Issue #32)
  * @bug Fixed delayed rejection of an incorrect secret answer during password reset (Issue #41)
  * @bug Added options to leave sign-in and password reset, and retry after a failed attempt (Issue #48)
- * @bug Fixed saved budget data being left behind when a username changes (Issue #TBD)
+ * @bug Fixed saved budget data being left behind when a username changes (Issue #87)
  */
 public class Main {
     /** Folder that holds every user's budget data, one subfolder per username. */
