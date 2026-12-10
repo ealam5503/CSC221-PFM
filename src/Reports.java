@@ -5,12 +5,9 @@ import java.util.ArrayList;
 import java.util.Locale;
 
 /**
- * Constructs a new Reports instance for the selected year.
- *
- * @param transactions The list of transactions from storage.
- * @param reportYear The year selected by the user.
- * @bug Fixed annual reports using the current calendar year
- *      instead of the selected year (Issue #85).
+ * The Reports class handles generating annual financial summaries and 
+ * printing requested reports to the console terminal or to a file.
+ * 
  * @author Mohammad Forazi
  * @author Shuvo Barmon
  * @author Marlin Canelo
@@ -42,12 +39,11 @@ public class Reports {
      * @author Shuvo Barmon
      * @author Marlin Canelo
      * @author Colin Russell
+     * @bug Fixed annual reports using the current calendar year instead of the selected year (Issue #85)
      */
     public Reports(ArrayList<Transaction> transactions, int reportYear) {
-    this.transactions = (transactions != null)
-        ? transactions : new ArrayList<>();
-
-    this.reportYear = reportYear;
+        this.transactions = (transactions != null) ? transactions : new ArrayList<>();
+        this.reportYear = reportYear;
 }
 
     /**
