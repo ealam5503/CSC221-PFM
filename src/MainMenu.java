@@ -426,7 +426,10 @@ public class MainMenu {
      * @throws IllegalStateException if year selection cannot be completed
      * @author Sam Strugger
      * @author Asher Malik
-     * @bug Fixed UX punctuation inconsistencies in the main menu (Issue #34)     */
+     * @author Emmay Alam
+     * @bug Fixed UX punctuation inconsistencies in the main menu (Issue #34)
+     * @bug Added year as an argument for Reports class to allow year reports from input (Issue #85)
+     */
     public void generateAnnualReport() {
         if (storage == null) {
             System.err.println("Budget storage is not connected yet.");
