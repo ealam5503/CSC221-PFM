@@ -468,7 +468,7 @@ public class MainMenu {
             String choice = scanner.nextLine().trim();
             if (choice.equals("0")) return;
 
-            Reports reportGenerator = new Reports(new ArrayList<>(budget.getAllTransactions()));
+            Reports reportGenerator = new Reports(new ArrayList<>(budget.getAllTransactions()), year);
             if(choice.equals("1")){
                 reportGenerator.generateAnnualReport();
             }else if (choice.equals("2")){
