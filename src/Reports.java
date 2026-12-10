@@ -17,7 +17,7 @@ import java.util.Locale;
 public class Reports {
 
     private ArrayList<Transaction> transactions;
-    private int reportYear = Calendar.getInstance().get(Calendar.YEAR);
+    private int reportYear;
     
     // Official project categories from Category.java
     private final String[] incomeCategories = {
@@ -41,9 +41,12 @@ public class Reports {
      * @author Marlin Canelo
      * @author Colin Russell
      */
-    public Reports(ArrayList<Transaction> transactions) {
-        this.transactions = (transactions != null) ? transactions : new ArrayList<>();
-    }
+    public Reports(ArrayList<Transaction> transactions, int reportYear) {
+    this.transactions = (transactions != null)
+        ? transactions : new ArrayList<>();
+
+    this.reportYear = reportYear;
+}
 
     /**
      * Generates the annual report summarizing monthly income minus expenses, 
