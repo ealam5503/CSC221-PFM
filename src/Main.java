@@ -11,6 +11,7 @@ import java.util.Scanner;
  * @bug Fixed unclear username requirements and rejection message (Issue #30)
  * @bug Added a preset secret question menu with a custom question option (Issue #31)
  * @bug Added options to go back a step or return to the main menu during account creation (Issue #32)
+ * @bug Fixed delayed rejection of an incorrect secret answer during password reset (Issue #41)
  * @bug Added options to leave sign-in and password reset, and retry after a failed attempt (Issue #48)
  */
 public class Main {
@@ -40,6 +41,21 @@ public class Main {
 
     /** Message shown when a secret question or answer is rejected. */
     private static final String TEXT_ERROR = "Enter 1 to 100 characters without commas or double quotes.";
+
+    /** Hint shown before a secret answer is entered during a password reset. */
+    private static final String ANSWER_HINT = "Answers are not case-sensitive.";
+
+    /** Requirements shown before a new password is chosen during a password reset. */
+    private static final String NEW_PASSWORD_REQUIREMENTS = PASSWORD_ERROR + " Your new password must be different from your current password.";
+
+    /** Message shown when no account matches the entered username during a password reset. */
+    private static final String NO_ACCOUNT_ERROR = "No account was found with that username. Please try again.";
+
+    /** Message shown when the secret answer is incorrect during a password reset. */
+    private static final String WRONG_ANSWER_ERROR = "The secret answer was incorrect. Please try again.";
+
+    /** Message shown when another user is signed in during a password reset. */
+    private static final String DIFFERENT_USER_ERROR = "Sign out before resetting another account's password.";
 
     /** What the user chose to do at a step. */
     enum Action {
@@ -272,8 +288,9 @@ public class Main {
     /**
      * Walks the user through resetting a forgotten password: username,
      * secret answer, then new password. An unknown username asks for the
-     * username again; an incorrect answer returns to the secret answer step.
-     * A blank entry at any step opens the navigation options.
+     * username again. The secret answer is checked as soon as it is entered,
+     * and an incorrect answer is asked for again before any new password is
+     * requested. A blank entry at any step opens the navigation options.
      *
      * @param scanner the shared console scanner
      * @param accounts the application's Accounts module
@@ -295,10 +312,11 @@ public class Main {
                     break;
                 case 1:
                     System.out.println("Secret question: " + secretQuestion);
+                    System.out.println(ANSWER_HINT);
                     result = readStep(scanner, "Secret answer", Validation.InputType.TEXT, TEXT_ERROR, true);
                     break;
                 default:
-                    System.out.println(PASSWORD_ERROR);
+                    System.out.println(NEW_PASSWORD_REQUIREMENTS);
                     result = readStep(scanner, "New password", Validation.InputType.PASSWORD, PASSWORD_ERROR, true);
                     break;
             }
@@ -318,12 +336,26 @@ public class Main {
                 case 0:
                     secretQuestion = accounts.getSecretQuestion(result.value());
                     if (secretQuestion == null) {
-                        System.err.println("No account was found with that username. Please try again.");
+                        System.err.println(NO_ACCOUNT_ERROR);
                         continue;
                     }
                     userName = result.value();
                     break;
                 case 1:
+                    Accounts.AccountOperationResult answerResult = accounts.checkSecretAnswer(userName, result.value());
+                    if (answerResult == Accounts.AccountOperationResult.WRONG_SECRET_ANSWER) {
+                        System.err.println(WRONG_ANSWER_ERROR);
+                        continue;
+                    }
+                    if (answerResult == Accounts.AccountOperationResult.USER_NOT_FOUND) {
+                        System.err.println(NO_ACCOUNT_ERROR);
+                        step = 0;
+                        continue;
+                    }
+                    if (answerResult == Accounts.AccountOperationResult.DIFFERENT_USER_SIGNED_IN) {
+                        System.err.println(DIFFERENT_USER_ERROR);
+                        return true;
+                    }
                     secretAnswer = result.value();
                     break;
                 default:
@@ -337,16 +369,16 @@ public class Main {
                         continue;
                     }
                     if (passwordResult == Accounts.AccountOperationResult.WRONG_SECRET_ANSWER){
-                        System.err.println("The secret answer was incorrect. Please try again.");
+                        System.err.println(WRONG_ANSWER_ERROR);
                         step = 1;
                         continue;
                     }
                     if (passwordResult == Accounts.AccountOperationResult.USER_NOT_FOUND){
-                        System.err.println("No account was found with that username. Please try again.");
+                        System.err.println(NO_ACCOUNT_ERROR);
                         step = 0;
                         continue;
                     }
-                    System.err.println("Sign out before resetting another account's password.");
+                    System.err.println(DIFFERENT_USER_ERROR);
                     return true;
             }
             step++;
