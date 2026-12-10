@@ -2,13 +2,15 @@ import java.io.FileWriter;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.Locale;
 
 /**
- * The Reports class handles generating annual financial summaries and 
- * printing requested reports to the console terminal or to a file.
- * 
+ * Constructs a new Reports instance for the selected year.
+ *
+ * @param transactions The list of transactions from storage.
+ * @param reportYear The year selected by the user.
+ * @bug Fixed annual reports using the current calendar year
+ *      instead of the selected year (Issue #85).
  * @author Mohammad Forazi
  * @author Shuvo Barmon
  * @author Marlin Canelo
@@ -17,7 +19,7 @@ import java.util.Locale;
 public class Reports {
 
     private ArrayList<Transaction> transactions;
-    private int reportYear = Calendar.getInstance().get(Calendar.YEAR);
+    private final int reportYear;
     
     // Official project categories from Category.java
     private final String[] incomeCategories = {
@@ -41,9 +43,12 @@ public class Reports {
      * @author Marlin Canelo
      * @author Colin Russell
      */
-    public Reports(ArrayList<Transaction> transactions) {
-        this.transactions = (transactions != null) ? transactions : new ArrayList<>();
-    }
+    public Reports(ArrayList<Transaction> transactions, int reportYear) {
+    this.transactions = (transactions != null)
+        ? transactions : new ArrayList<>();
+
+    this.reportYear = reportYear;
+}
 
     /**
      * Generates the annual report summarizing monthly income minus expenses, 
