@@ -1,5 +1,6 @@
 import java.io.IOException;
 import java.io.UncheckedIOException;
+import java.nio.file.Files;
 import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -12,13 +13,14 @@ import java.util.Scanner;
  *
  * @author Sam Strugger
  * @bug Fixed missing exit options in submenus (Issue #32)
+ * @bug Fixed saved budget data being left behind when a username changes (Issue #TBD)
  */
 public class MainMenu {
     private final Scanner scanner;
     private final Accounts accounts;
 
     private List<Integer> budgetYears = new ArrayList<>();
-    private final Storage storage;
+    private Storage storage;
 
     /**
      * Creates the main menu.
@@ -761,10 +763,15 @@ public class MainMenu {
     }
 
     /**
-     * Prompts for confirmation and a new username, then dedicates to
-     * accounts once updates are supported by Accounts module
+     * Prompts for the current password and a new username, then changes the
+     * username through the Accounts module. The user's saved budget data is
+     * moved to the folder for the new username first, and moved back if the
+     * change fails, so the data always stays with the account. A username is
+     * refused if another account has it, or if saved data from an earlier
+     * account is still kept under that name.
      *
      * @author Asher Malik
+     * @author Emmay Alam
      */
 
     public void changeUsername(){
@@ -794,22 +801,99 @@ public class MainMenu {
                 continue;
             }
 
-            try {
-                Accounts.AccountOperationResult result = accounts.changeUsername(currentPassword, newUserName);
-                if (result == Accounts.AccountOperationResult.SUCCESS){
-                    System.out.println("Your username has been changed.");
-                } else if (result == Accounts.AccountOperationResult.WRONG_PASSWORD){
-                    System.err.println("The current password was incorrect. Your username has not been changed.");
-                } else if (result == Accounts.AccountOperationResult.SAME_AS_OLD_USERNAME){
-                    System.err.println("Choose a username different from your current username.");
-                    continue;
-                } else {
-                    System.err.println("Sign in before changing your username.");
+            String oldUserName = accounts.getCurrentUserName();
+            if (newUserName.equals(oldUserName)){
+                System.err.println("Choose a username different from your current username.");
+                continue;
+            }
+            if (accounts.userExists(newUserName)){
+                System.err.println(Main.USERNAME_TAKEN_ERROR);
+                continue;
+            }
+
+            Path oldDirectory = Main.dataDirectory(oldUserName);
+            Path newDirectory = Main.dataDirectory(newUserName);
+            boolean sameFolder = isSameFolder(oldDirectory, newDirectory);
+            if (Files.exists(newDirectory) && !sameFolder){
+                System.err.println(Main.USERNAME_UNAVAILABLE_ERROR);
+                continue;
+            }
+
+            // Move the data first so a failed move leaves the account unchanged
+            boolean moved = false;
+            if (Files.exists(oldDirectory) && !sameFolder){
+                try {
+                    Files.move(oldDirectory, newDirectory);
+                    moved = true;
+                } catch (IOException e) {
+                    System.err.println("Could not move your saved budget data. Your username has not been changed.");
+                    return;
                 }
+            }
+
+            Accounts.AccountOperationResult result;
+            try {
+                result = accounts.changeUsername(currentPassword, newUserName);
             } catch (UncheckedIOException e) {
+                if (moved) restoreDataFolder(newDirectory, oldDirectory);
                 System.err.println("Could not save the username change: " + e.getMessage());
+                return;
+            }
+
+            if (result == Accounts.AccountOperationResult.SUCCESS){
+                storage = new Storage(newDirectory.toString());
+                System.out.println("Your username has been changed.");
+                return;
+            }
+
+            if (moved) restoreDataFolder(newDirectory, oldDirectory);
+
+            if (result == Accounts.AccountOperationResult.WRONG_PASSWORD){
+                System.err.println("The current password was incorrect. Your username has not been changed.");
+            } else if (result == Accounts.AccountOperationResult.SAME_AS_OLD_USERNAME){
+                System.err.println("Choose a username different from your current username.");
+                continue;
+            } else if (result == Accounts.AccountOperationResult.USERNAME_TAKEN){
+                System.err.println(Main.USERNAME_TAKEN_ERROR);
+                continue;
+            } else {
+                System.err.println("Sign in before changing your username.");
             }
             return;
+        }
+    }
+
+    /**
+     * Checks whether two data folder paths lead to the same folder, which
+     * happens on Windows and macOS when usernames differ only in capitals.
+     *
+     * @param first one data folder path
+     * @param second the other data folder path
+     * @return true if both folders exist and are the same folder, false otherwise
+     * @author Emmay Alam
+     */
+    private static boolean isSameFolder(Path first, Path second){
+        try {
+            return Files.exists(first) && Files.exists(second) && Files.isSameFile(first, second);
+        } catch (IOException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Moves a user's saved budget data back to its original folder after a
+     * username change fails. If that is not possible, tells the user where
+     * the data is so it can be recovered by hand.
+     *
+     * @param movedTo the folder the data was moved to
+     * @param original the folder the data came from
+     * @author Emmay Alam
+     */
+    private static void restoreDataFolder(Path movedTo, Path original){
+        try {
+            Files.move(movedTo, original);
+        } catch (IOException e) {
+            System.err.println("Your saved budget data could not be moved back. It is in " + movedTo.toAbsolutePath() + ".");
         }
     }
 
