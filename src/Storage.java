@@ -22,13 +22,6 @@ public class Storage {
     private final String dataDirectory;
 
     /**
-     * The earliest year a budget can be saved for.
-     *
-     * @author Juan Balbuena
-     */
-    private static final int MIN_BUDGET_YEAR = 1900;
-
-    /**
      * Creates a Storage object that keeps its files in the given folder.
      *
      * @param dataDirectory the folder where the files are kept
@@ -102,14 +95,10 @@ public class Storage {
      *
      * @param year the year of the budget to return
      * @return the budget object for that year or null if there is none
-     *         or the year is not valid
      * @throws IOException if the saved data exists but cannot be read
      * @author Juan Balbuena
      */
     public Budget getBudget(int year) throws IOException {
-        if (year < MIN_BUDGET_YEAR) {
-            return null;
-        }
         return loadBudgetFromFile(year);
     }
 
